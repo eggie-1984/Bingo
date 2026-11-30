@@ -63,6 +63,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"T
 <script src="../assets/qrcode.js"></script>
 <script src="../assets/common.js"></script>
 <script>
+var lastSpel = 0;
 var st = BINGO.load(), cfg = BINGO.DEF, geluid = false, shownBn = st.bn, lastCur = null;
 var $ = function (id) { return document.getElementById(id); };
 
@@ -82,13 +83,19 @@ function applyCfg() {
   render();
 }
 
+// koppel-kaartje alleen tonen zolang er nog geen spel-app verbonden is
+function badge() {
+  var gekoppeld = Date.now() - lastSpel < 6000;
+  $('badge').classList.toggle('show', !st.drawn.length && !st.bingo && !gekoppeld);
+}
+setInterval(badge, 1000);
 function render() {
   var d = st.drawn, cur = d.length ? d[d.length - 1] : '?';
   var b = $('big');
   if (lastCur !== cur) { lastCur = cur; b.textContent = cur; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   $('prev').textContent = d.length > 1 ? d[d.length - 2] : '–';
   $('intro').classList.toggle('show', !d.length && !!cfg.introOn);
-  $('badge').classList.toggle('show', !d.length && !st.bingo);
+  badge();
   var bw = $('bw'), sv = $('sv');
   bw.classList.toggle('show', !!st.bingo);
   if (st.bingo) {
@@ -112,6 +119,7 @@ BINGO.on(function (m) {
   else if (m.t === 'say' && geluid) BINGO.say(m.n, m.voice);
   else if (m.t === 'test' && geluid) { if (m.voice === '__maarten__' || m.voice === '__own__') BINGO.say(47, m.voice); else BINGO.tts('Het nummer is 47', m.voice); }
   else if (m.t === 'ping' || m.t === 'hallo') hartslag();
+  else if (m.t === 'spel') { lastSpel = Date.now(); badge(); }
 });
 
 // laat de spel-app weten dat dit scherm open is en of het geluid mag maken
