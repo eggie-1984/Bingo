@@ -175,6 +175,9 @@ BINGO.on(function (m) {
   else if (m.t === 'key') hostKey(m.k);
 });
 BINGO.send({t: 'ping'});
+// laat het tv-scherm weten dat er een spel-app verbonden is
+setInterval(function () { BINGO.send({t: 'spel'}); }, 2000);
+BINGO.send({t: 'spel'});
 
 /* ---------- geluid ---------- */
 function announce(n) {
