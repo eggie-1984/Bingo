@@ -3,7 +3,7 @@
    (BroadcastChannel + localStorage). Er is geen server of internet nodig na de eerste keer laden. */
 var BINGO = (function () {
   var A = '../assets/';
-  var VERSIE = 'v11';   // ook aanpassen in spel/sw.js en scherm/sw.js
+  var VERSIE = 'v13';   // ook aanpassen in spel/sw.js en scherm/sw.js
   var KEY = 'fransenBingo2';
   var DEF = {title: '🚐 FAMILIE FRANSEN BINGO 🌴', sub: 'Familie Weekend 2027 · 23 – 25 juli · Schaijk', bg: null, intro: null, introOn: true, ball: '#f27a0d'};
 
@@ -45,8 +45,17 @@ var BINGO = (function () {
     if (m.t === 'state') p = Object.assign({}, m, {st: load()});
     try { net.ch.send({type: 'broadcast', event: 'm', payload: p}); return true; } catch (e) { return false; }
   }
+  // alleen-kijken (meekijkpagina): spelstand alleen in het geheugen, niets op dit toestel opslaan
+  var alleenKijken = false, memState = null, memCfg = {};
+  function kijkModus() { alleenKijken = true; }
   function netRecv(m) {
     if (!m || typeof m !== 'object') return;
+    if (alleenKijken) {
+      if (m.t === 'state' && m.st) { memState = m.st; delete m.st; }
+      else if (m.t === 'cfgdata' && m.cfg) { memCfg = m.cfg; m = {_id: m._id, t: 'cfg'}; }
+      else if (m.t === 'cfgimg') return;
+      deliver(m, 'net'); return;
+    }
     if (m.t === 'state' && m.st) {
       try { localStorage.setItem(KEY, JSON.stringify(m.st)); } catch (e) {}
       delete m.st;
@@ -117,6 +126,7 @@ var BINGO = (function () {
   /* ---------- spelstand ---------- */
   function load() {
     var st = {max: 75, drawn: [], bingo: false, bn: 0, snd: 'scherm'};
+    if (alleenKijken) { if (memState) Object.assign(st, memState); return st; }
     try { var s = JSON.parse(localStorage.getItem(KEY)); if (s) Object.assign(st, s); } catch (e) {}
     if (!Array.isArray(st.drawn)) st.drawn = [];
     return st;
@@ -275,5 +285,5 @@ var BINGO = (function () {
   return {A: A, DEF: DEF, on: on, send: send, load: load, save: save, settings: settings, saveSettings: saveSettings,
     idbGet: idbGet, idbPut: idbPut, idbAll: idbAll, idbClear: idbClear, getCfg: getCfg, putCfg: putCfg,
     say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp, updater: updater, VERSIE: VERSIE,
-    connect: connect, disconnect: disconnect, onNet: onNet, netStatus: netStatus, netCode: netCode, invite: invite, newCode: newCode, mid: mid};
+    connect: connect, disconnect: disconnect, onNet: onNet, netStatus: netStatus, netCode: netCode, invite: invite, kijkModus: kijkModus, kijkCfg: function () { return memCfg; }, newCode: newCode, mid: mid};
 })();

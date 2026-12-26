@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1fa9cf">
 <title>Bingo scherm – Familie Fransen</title>
+<script>
+// oude meekijk-links (…/scherm/?code=ABCD) gaan naar de aparte meekijkpagina
+if (/[?&]code=[A-Za-z0-9]{4}/.test(location.search) && !/[?&]tv=1/.test(location.search)) location.replace('../meekijken/' + location.search);
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -185,6 +189,7 @@ document.addEventListener('dblclick', fs);
 // toetsen op een laptop: doorsturen naar de spel-app
 document.addEventListener('keydown', function (e) {
   if (e.key === 'f' || e.key === 'F') { fs(); return; }
+  if (kijker) return; // meekijkers kunnen het spel niet bedienen
   var k = e.code === 'Space' ? 'draw' : e.code === 'KeyH' ? 'again' : e.code === 'KeyB' ? 'bingo' : '';
   if (k) { e.preventDefault(); BINGO.send({t: 'key', k: k}); }
 });
@@ -212,12 +217,13 @@ function koppelHtml(status) {
   return '<div class="qr">' + qrSvg() + '</div><div><b>Bedienen met een andere telefoon?</b><small>Scan de QR-code of vul in Bingo spel deze code in:</small><div class="code">' + code + '</div><small>' + t + '</small></div>';
 }
 var netNu = 'verbinden';
-function toonKoppel(status) { netNu = status; $('badge').innerHTML = koppelHtml(status); $('tkoppel').innerHTML = koppelHtml(status); $('kijkqr').innerHTML = qrSvg(schermBase + '?code=' + code); badge(); }
+function toonKoppel(status) { netNu = status; $('badge').innerHTML = koppelHtml(status); $('tkoppel').innerHTML = koppelHtml(status); $('kijkqr').innerHTML = qrSvg(schermBase.replace(/scherm\/(index\.html)?$/, 'meekijken/') + '?code=' + code); badge(); }
 BINGO.onNet(toonKoppel);
 toonKoppel('verbinden');
 BINGO.connect(code);
 if (kijker) {
-  $('tik').classList.add('hide');
+  // meekijken: alleen de nummers, geen instellingen of codes
+  $('tik').classList.add('hide'); $('tik').style.display = 'none'; $('gear').style.display = 'none';
   document.addEventListener('click', function wl() { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); document.removeEventListener('click', wl); });
 }
 
@@ -255,10 +261,10 @@ $('versie').textContent = 'versie ' + BINGO.VERSIE;
 
 /* tandwiel: verschijnt even als je de muis beweegt of tikt, en opent de instellingen weer */
 var gearT = null;
-function toonGear() { if (!$('tik').classList.contains('hide')) return; $('gear').classList.add('show'); clearTimeout(gearT); gearT = setTimeout(function () { $('gear').classList.remove('show'); }, 3000); }
+function toonGear() { if (kijker || !$('tik').classList.contains('hide')) return; $('gear').classList.add('show'); clearTimeout(gearT); gearT = setTimeout(function () { $('gear').classList.remove('show'); }, 3000); }
 document.addEventListener('mousemove', toonGear);
 document.addEventListener('touchstart', toonGear, {passive: true});
-$('gear').onclick = function (e) { e.stopPropagation(); $('gear').classList.remove('show'); $('tik').classList.remove('hide'); };
+$('gear').onclick = function (e) { e.stopPropagation(); if (kijker) return; $('gear').classList.remove('show'); $('tik').classList.remove('hide'); };
 BINGO.installButton($('install'), function (t) { var h = $('ihelp'); h.textContent = t; h.style.display = 'block'; });
 $('ihelp').addEventListener('click', function (e) { e.stopPropagation(); });
 BINGO.updater();

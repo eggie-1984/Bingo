@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#27b4d6">
+<title>Meekijken – Familie Fransen Bingo</title>
+<link rel="icon" href="icon.png">
+<style>
+:root{--or:#f28c1b;--red:#d9381e;--navy:#17406b;--sand:#f6e3b4}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Trebuchet MS",Verdana,sans-serif;color:var(--navy);background:linear-gradient(#27b4d6 0%,#8fdcec 260px,var(--sand) 261px,#ecd49a 100%);min-height:100vh}
+.wrap{max-width:900px;margin:0 auto;padding:12px 12px 24px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;text-align:center;font-family:Impact,"Arial Black",sans-serif;letter-spacing:.04em;color:#fff;text-shadow:2px 2px 0 var(--red),4px 4px 0 rgba(0,0,0,.25);font-size:clamp(20px,6vw,40px)}
+#status{text-align:center;font-weight:bold;font-size:13px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.85);color:#a02a14}
+#status.ok{color:#1e7a45}
+.main{display:flex;gap:16px;align-items:center;justify-content:center}
+.ball{width:clamp(150px,48vw,260px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd9a0,var(--or) 45%,var(--red));border:7px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-family:Impact,"Arial Black",sans-serif;font-size:clamp(80px,26vw,150px);color:#fff;text-shadow:3px 3px 0 rgba(0,0,0,.3)}
+.pop{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.info{text-align:center}
+.count{font-weight:bold;font-size:15px}
+.lbl{font-size:13px;margin-top:10px}
+.last{display:flex;gap:6px;justify-content:center;margin-top:4px;flex-wrap:wrap;max-width:200px}
+.last span{width:40px;height:40px;border-radius:50%;background:#fff;border:3px solid var(--or);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px}
+.grid{display:grid;gap:4px;background:rgba(255,255,255,.7);padding:6px;border-radius:12px;grid-template-columns:repeat(10,1fr)}
+@media(min-width:700px){.grid{grid-template-columns:repeat(15,1fr)}}
+.grid div{display:flex;align-items:center;justify-content:center;border-radius:6px;background:#fff;color:#b8c4cc;font-weight:bold;font-size:15px;aspect-ratio:1.2}
+.grid div.on{background:linear-gradient(var(--or),var(--red));color:#fff}
+.grid div.now{outline:3px solid var(--navy)}
+.tip{text-align:center;font-size:12px}
+#bingo{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(12,42,77,.75)}
+#bingo.show{display:flex}
+#bingo div{font-family:Impact,"Arial Black",sans-serif;font-size:clamp(60px,22vw,160px);color:#ffd000;text-shadow:4px 4px 0 var(--red),8px 8px 0 rgba(0,0,0,.3);animation:bounce 1s ease infinite;text-align:center}
+#bingo small{display:block;font:bold 18px "Trebuchet MS",Verdana,sans-serif;color:#fff;text-shadow:none;margin-top:10px}
+@keyframes bounce{50%{transform:scale(1.08) rotate(-3deg)}}
+</style>
+</head>
+<body>
+<div id="bingo"><div>🎉 BINGO! 🎉<small>Even geduld, de kaart wordt gecontroleerd…</small></div></div>
+<div class="wrap">
+  <h1 id="ttl">FAMILIE FRANSEN BINGO</h1>
+  <div id="status">⏳ Verbinden…</div>
+  <div class="main">
+    <div class="ball" id="big">?</div>
+    <div class="info"><div class="count" id="count"></div><div class="lbl" id="vlbl">Vorige nummers</div><div class="last" id="last"></div></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="tip">Je kijkt mee met het spel. Het scherm blijft aan zolang deze pagina open staat.</div>
+</div>
+<script src="../assets/supabase.js"></script>
+<script src="../assets/common.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var m = /[?&]code=([A-Za-z0-9]{4})/.exec(location.search), code = m ? m[1].toUpperCase() : null;
+var sid = BINGO.mid(), lastSpel = 0, last = null;
+BINGO.kijkModus();
+
+function render() {
+  var st = BINGO.load(), d = st.drawn, cur = d.length ? d[d.length - 1] : '?';
+  var big = $('big');
+  if (big.textContent !== String(cur)) {
+    big.textContent = cur; big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
+    if (last !== null && cur !== '?' && navigator.vibrate) { try { navigator.vibrate(80); } catch (e) {} }
+  }
+  last = cur;
+  $('count').textContent = d.length + ' van ' + st.max + ' getrokken';
+  var prev = d.slice(-6, -1).reverse();
+  $('vlbl').style.display = prev.length ? '' : 'none';
+  $('last').innerHTML = prev.map(function (n) { return '<span>' + n + '</span>'; }).join('');
+  var h = '';
+  for (var i = 1; i <= st.max; i++) h += '<div class="' + (d.indexOf(i) > -1 ? 'on' : '') + (i === cur ? ' now' : '') + '">' + i + '</div>';
+  $('grid').innerHTML = h;
+  $('bingo').classList.toggle('show', !!st.bingo);
+}
+function status() {
+  var s = $('status'), net = BINGO.netStatus(), ok = Date.now() - lastSpel < 6000;
+  s.className = ok ? 'ok' : '';
+  s.textContent = !code ? '⚠ Geen spelcode. Scan de QR-code op het tv-scherm opnieuw.'
+    : ok ? '📡 Je kijkt mee ✅'
+    : net === 'verbonden' ? '⏳ Wachten op het spel…'
+    : net === 'verbinden' ? '⏳ Verbinden…' : '⚠ Geen internet – meekijken lukt nu niet';
+}
+BINGO.on(function (msg) {
+  if (msg.t === 'state') render();
+  else if (msg.t === 'spel') { lastSpel = Date.now(); status(); }
+  else if (msg.t === 'cfg') { var c = BINGO.kijkCfg(); if (c && c.title) $('ttl').textContent = c.title; }
+});
+BINGO.onNet(status);
+// laat de spel-app weten dat hier iemand meekijkt (telt mee in het overzicht, zonder geluid)
+setInterval(function () { if (code) BINGO.send({t: 'scherm', sid: sid, kijker: true, geluid: false, zichtbaar: document.visibilityState, tijd: Date.now()}); }, 1000);
+setInterval(status, 1000);
+// scherm aan houden (mag pas na een tik)
+function wake() { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); }
+document.addEventListener('click', wake);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wake(); });
+render(); status();
+if (code) BINGO.connect(code);
+</script>
+</body>
+</html>
