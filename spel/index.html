@@ -73,12 +73,19 @@ label{font-weight:bold}
 #dlg p{font-size:20px;font-weight:bold;margin:0 0 16px}
 #dlg button{margin:0 6px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;font-weight:bold;padding:12px 18px;border-radius:14px;display:none;z-index:80;text-align:center;max-width:92vw}
+#vbo{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(20,20,30,.85)}
+#vbo.show{display:flex}
+#vbo img{max-width:96vw;width:100%;height:100%;object-fit:contain;animation:vbpop .55s cubic-bezier(.2,1.4,.4,1) both,vbshake 1.6s 1.4s ease-in-out}
+@keyframes vbpop{0%{transform:scale(.2)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes vbshake{0%,100%{transform:rotate(0)}10%,30%,50%,70%{transform:rotate(-3deg)}20%,40%,60%,80%{transform:rotate(3deg)}90%{transform:rotate(-1deg)}}
+#valsk{background:linear-gradient(#8a5cc7,#5b2f9a);box-shadow:0 5px 0 #3b1d66;width:100%;max-width:520px}
 </style>
 </head>
 <body>
 <div class="modal" id="dlg"><div class="box" style="max-width:520px"><p id="dlgtxt"></p><button id="dlgyes">Ja</button><button class="alt" id="dlgno">Annuleren</button></div></div>
 <div id="toast"></div>
 
+<div id="vbo"><img alt="Valse bingo!"></div>
 <div class="modal" id="bng"><div class="box">
   <video id="bvid" src="../assets/bingo.mp4" playsinline preload="auto"></video>
   <h2 style="margin-top:10px">🎉 Controleer de kaart</h2>
@@ -146,6 +153,7 @@ label{font-weight:bold}
     <button id="undo">↩ Ongedaan</button>
     <button id="reset">🔄 Nieuw spel</button>
   </div>
+  <div class="ctl"><button id="valsk">❌ Valse bingo</button></div>
   <div class="grid" id="grid"></div>
   <details id="opts">
     <summary>⚙ Instellingen</summary>
@@ -159,7 +167,7 @@ label{font-weight:bold}
     <div class="row"><label>Tot:</label> <select id="max"><option>75</option><option>90</option></select></div>
     <div class="row"><button class="alt" id="recopen">🎙 Eigen stem opnemen</button><button id="cfgopen">⚙ Beheer (titel, afbeeldingen)</button><button class="alt" id="open">🖥 Scherm openen (laptop)</button></div>
   </details>
-  <div class="foot">Laptop: spatiebalk = nummer · H = herhaal · B = bingo · <span id="versie"></span></div>
+  <div class="foot">Laptop: spatiebalk = nummer · H = herhaal · B = bingo · V = valse bingo · <span id="versie"></span></div>
 </div>
 
 <script src="../assets/supabase.js"></script>
@@ -236,6 +244,7 @@ function render(anim) {
   for (var i = 1; i <= st.max; i++) h += '<div class="' + (d.indexOf(i) > -1 ? 'on' : '') + (i === cur ? ' now' : '') + '">' + i + '</div>';
   $('grid').innerHTML = h;
   $('max').value = st.max;
+  if (typeof checkVals === 'function') checkVals(false);
   if (typeof tick === 'function') tick();
   if (!st.bingo && $('bng').classList.contains('show')) { $('bng').classList.remove('show'); $('bvid').pause(); BINGO.stopApplaus(); }
 }
@@ -265,6 +274,31 @@ function undo() {
   var n = st.drawn[st.drawn.length - 1];
   ask('Nummer ' + n + ' terugleggen?', function () { st.drawn.pop(); commit(); toast('Nummer ' + n + ' is teruggelegd.'); });
 }
+function valseBingo() {
+  if (st.bingo) return;
+  var lokaal = !geluidOpScherm();
+  st.vb = (st.vb || 0) + 1; st.vbAt = Date.now(); st.vsnd = lokaal ? 'spel' : 'scherm';
+  shownVb = st.vb; BINGO.save(st);
+  toonVals(lokaal);
+}
+
+/* ---------- valse bingo ---------- */
+var shownVb = null, vbTimer = null;
+function toonVals(metGeluid) {
+  var o = $('vbo'), im = o.querySelector('img');
+  if (!im.src) im.src = '../assets/valse-bingo.jpg';
+  o.classList.remove('show'); im.style.animation = 'none'; void im.offsetWidth; im.style.animation = '';
+  o.classList.add('show');
+  if (metGeluid) BINGO.playVals();
+  clearTimeout(vbTimer); vbTimer = setTimeout(function () { o.classList.remove('show'); }, 4500);
+}
+function checkVals(geluidHier) {
+  if (shownVb === st.vb) return;
+  var eerste = shownVb === null; shownVb = st.vb;
+  if (!st.vb || (eerste && Date.now() - (st.vbAt || 0) > 3000)) return;
+  toonVals(geluidHier);
+}
+
 function playBingo() {
   BINGO.stop();
   var lokaal = !geluidOpScherm();
@@ -289,6 +323,8 @@ $('draw').onclick = draw;
 $('again').onclick = again;
 $('undo').onclick = undo;
 $('bingo').onclick = bingo;
+$('valsk').onclick = valseBingo;
+$('vbo').onclick = function () { this.classList.remove('show'); };
 $('reset').onclick = function () { ask('Nieuw spel starten? Alle getrokken nummers worden gewist.', newGame); };
 $('bagain').onclick = playBingo;
 $('bgo').onclick = endBingo;
@@ -301,13 +337,13 @@ $('max').onchange = function () {
 function hostKey(k) {
   if (anyModal() && !(st.bingo && $('bng').classList.contains('show'))) return;
   if (st.bingo) return;
-  if (k === 'draw') draw(); else if (k === 'again') again(); else if (k === 'bingo') bingo();
+  if (k === 'draw') draw(); else if (k === 'again') again(); else if (k === 'bingo') bingo(); else if (k === 'vals') valseBingo();
 }
 document.addEventListener('keydown', function (e) {
   if (e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox')) return;
   if (recOpen()) { if (e.code === 'Space') { e.preventDefault(); toggleRec(); } return; }
   if (st.bingo && e.code === 'Escape') { endBingo(); return; }
-  var k = e.code === 'Space' ? 'draw' : e.code === 'KeyH' ? 'again' : e.code === 'KeyB' ? 'bingo' : '';
+  var k = e.code === 'Space' ? 'draw' : e.code === 'KeyH' ? 'again' : e.code === 'KeyB' ? 'bingo' : e.code === 'KeyV' ? 'vals' : '';
   if (k) { e.preventDefault(); hostKey(k); }
 });
 document.addEventListener('keyup', function (e) { if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.preventDefault(); });

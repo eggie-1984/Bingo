@@ -3,7 +3,7 @@
    (BroadcastChannel + localStorage). Er is geen server of internet nodig na de eerste keer laden. */
 var BINGO = (function () {
   var A = '../assets/';
-  var VERSIE = 'v21';   // ook aanpassen in spel/sw.js en scherm/sw.js
+  var VERSIE = 'v22';   // ook aanpassen in spel/sw.js en scherm/sw.js
   var KEY = 'fransenBingo2';
   var DEF = {editie: 'fransen', title: '🚐 FAMILIE FRANSEN BINGO 🌴', sub: 'Familie Weekend 2027 · 23 – 25 juli · Schaijk', bg: null, intro: null, introOn: true, ball: '#f27a0d'};
   // vaste edities: afbeeldingen zitten in de app zelf (assets/edities)
@@ -238,6 +238,14 @@ var BINGO = (function () {
     } catch (e) {}
   }
   function stopApplaus() { if (applaus) applaus.pause(); }
+  var vals = null;
+  function playVals() {
+    try {
+      if (!vals) vals = new Audio(A + 'valse-bingo.mp3');
+      vals.pause(); vals.currentTime = 0; vals.volume = 0.9;
+      vals.play().catch(function () {});
+    } catch (e) {}
+  }
 
   function sorted(a) { return a.slice().sort(function (x, y) { return x - y; }); }
 
@@ -296,6 +304,6 @@ var BINGO = (function () {
 
   return {A: A, DEF: DEF, on: on, send: send, load: load, save: save, settings: settings, saveSettings: saveSettings,
     idbGet: idbGet, idbPut: idbPut, idbAll: idbAll, idbClear: idbClear, getCfg: getCfg, putCfg: putCfg,
-    say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp, EDITIES: EDITIES, isAsset: isAsset, updater: updater, VERSIE: VERSIE,
+    say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, playVals: playVals, sorted: sorted, installButton: installButton, isApp: isApp, EDITIES: EDITIES, isAsset: isAsset, updater: updater, VERSIE: VERSIE,
     connect: connect, disconnect: disconnect, onNet: onNet, netStatus: netStatus, netCode: netCode, invite: invite, kijkModus: kijkModus, kijkCfg: function () { return memCfg; }, newCode: newCode, mid: mid};
 })();

@@ -73,12 +73,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"T
 #gear{position:fixed;right:2vmin;bottom:2vmin;z-index:30;font-size:max(3.4vmin,18px);border:0;border-radius:50%;width:max(7vmin,40px);height:max(7vmin,40px);background:rgba(23,64,107,.75);color:#fff;cursor:pointer;opacity:0;transition:opacity .5s;pointer-events:none}
 #gear.show{opacity:1;pointer-events:auto}
 #install{margin-top:4vmin;font:bold max(3.6vmin,16px) "Trebuchet MS",Verdana,sans-serif;border:0;border-radius:2vmin;padding:2.2vmin 4vmin;background:#f27a0d;color:#fff;cursor:pointer}
+#vbo{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(20,20,30,.85)}
+#vbo.show{display:flex}
+#vbo img{width:100%;height:100%;object-fit:contain;animation:vbpop .55s cubic-bezier(.2,1.4,.4,1) both,vbshake 1.6s 1.4s ease-in-out}
+@keyframes vbpop{0%{transform:scale(.2)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes vbshake{0%,100%{transform:rotate(0)}10%,30%,50%,70%{transform:rotate(-3deg)}20%,40%,60%,80%{transform:rotate(3deg)}90%{transform:rotate(-1deg)}}
 </style>
 </head>
 <body>
 <div class="bk"></div>
 <div class="st" id="st"><div id="ttl" class="ttl"></div><img id="tti" class="tti" alt=""><img id="tturl" class="tturl" alt="www.dennenappeltjes.nl"><div id="sbt" class="sbt"></div><div class="ball" id="big">?</div><div class="prev" id="prev">–</div></div>
 <div id="intro"><div class="ib"></div><div class="im"></div></div>
+<div id="vbo"><img alt="Valse bingo!"></div>
 <div id="bw"><video id="sv" src="../assets/bingo.mp4" playsinline preload="auto"></video><div id="bl"></div></div>
 <div id="badge" class="koppel"></div>
 <div id="kijk"><div class="qr" id="kijkqr"></div><div>📱 Meekijken<span>op je eigen telefoon</span></div></div>
@@ -157,6 +163,7 @@ function render() {
   $('prev').textContent = d.length > 1 ? d[d.length - 2] : '–';
   $('intro').classList.toggle('show', !d.length && !!cfg.introOn);
   badge();
+  checkVals(st.vsnd === 'scherm' && geluid && soundOn);
   var bw = $('bw'), sv = $('sv');
   bw.classList.toggle('show', !!st.bingo);
   if (st.bingo) {
@@ -172,6 +179,23 @@ function render() {
   } else {
     sv.pause(); BINGO.stopApplaus(); shownBn = st.bn;
   }
+}
+
+/* ---------- valse bingo ---------- */
+var shownVb = null, vbTimer = null;
+function toonVals(metGeluid) {
+  var o = $('vbo'), im = o.querySelector('img');
+  if (!im.src) im.src = '../assets/valse-bingo.jpg';
+  o.classList.remove('show'); im.style.animation = 'none'; void im.offsetWidth; im.style.animation = '';
+  o.classList.add('show');
+  if (metGeluid) BINGO.playVals();
+  clearTimeout(vbTimer); vbTimer = setTimeout(function () { o.classList.remove('show'); }, 4500);
+}
+function checkVals(geluidHier) {
+  if (shownVb === st.vb) return;
+  var eerste = shownVb === null; shownVb = st.vb;
+  if (!st.vb || (eerste && Date.now() - (st.vbAt || 0) > 3000)) return;
+  toonVals(geluidHier);
 }
 $('sv').addEventListener('ended', function () { $('bw').classList.add('done'); });
 
@@ -215,7 +239,7 @@ document.addEventListener('dblclick', fs);
 document.addEventListener('keydown', function (e) {
   if (e.key === 'f' || e.key === 'F') { fs(); return; }
   if (kijker) return; // meekijkers kunnen het spel niet bedienen
-  var k = e.code === 'Space' ? 'draw' : e.code === 'KeyH' ? 'again' : e.code === 'KeyB' ? 'bingo' : '';
+  var k = e.code === 'Space' ? 'draw' : e.code === 'KeyH' ? 'again' : e.code === 'KeyB' ? 'bingo' : e.code === 'KeyV' ? 'vals' : '';
   if (k) { e.preventDefault(); BINGO.send({t: 'key', k: k}); }
 });
 
