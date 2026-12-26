@@ -153,6 +153,11 @@ BINGO.on(function (m) {
   else if (m.t === 'test' && geluid && soundOn) { if (m.voice === '__maarten__' || m.voice === '__own__') BINGO.say(47, m.voice); else BINGO.tts('Het nummer is 47', m.voice); }
   else if (m.t === 'ping' || m.t === 'hallo') hartslag();
   else if (m.t === 'spel') { lastSpel = Date.now(); badge(); }
+  // de spel-app vraagt dit scherm om mee te doen met zijn spel (extra scherm, standaard zonder geluid)
+  else if (m.t === 'join' && m.code && !kijker && m.code !== code) {
+    soundOn = false; bewaar('fransenBingo2Snd', '0'); BINGO.stop(); BINGO.stopApplaus();
+    nieuweCode(String(m.code).toUpperCase());
+  }
 });
 
 // laat de spel-app weten dat dit scherm open is en of het geluid mag maken

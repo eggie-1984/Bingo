@@ -100,6 +100,8 @@ label{font-weight:bold}
   <div style="font:bold 44px Impact,'Arial Black',sans-serif;letter-spacing:.12em;color:#f27a0d" id="addcode"></div>
   <p style="text-align:left;font-size:15px;line-height:1.5"><b>Extra tv, beamer of laptop:</b> scan deze QR-code met dat apparaat (of open daar Bingo scherm, kies ⚙ → <i>Code van een ander scherm gebruiken</i> en vul de code hierboven in). Het nieuwe scherm maakt standaard geen geluid, zodat je niets dubbel hoort.<br>
   <b>Meekijken op een telefoon:</b> scan de kleine QR-code linksonder op het tv-scherm.</p>
+  <p style="text-align:left;font-size:15px;line-height:1.5"><b>Of vul de code in die op het nieuwe scherm staat:</b><br>
+  <input type="text" id="addin" maxlength="4" placeholder="CODE" style="width:110px;padding:9px;font:inherit;font-weight:bold;text-transform:uppercase;border:2px solid #c9d6de;border-radius:10px;text-align:center"> <button id="addgo">Toevoegen</button></p>
   <p id="addnet" style="font-weight:bold"></p>
   <div class="ctl"><button class="alt" id="addclose">Klaar</button></div>
 </div></div>
@@ -528,6 +530,23 @@ function toonToevoegen() {
   $('addp').classList.add('show');
 }
 $('addscr').onclick = toonToevoegen;
+$('addgo').onclick = function () {
+  var t = $('addin').value.toUpperCase().replace(/[^A-Z0-9]/g, ''), main = BINGO.netCode();
+  if (t.length !== 4) { toast('Vul de code van 4 tekens in die op het nieuwe scherm staat.'); return; }
+  if (t === main) { toast('Dat scherm is al gekoppeld.'); return; }
+  var voor = live().length;
+  $('addgo').disabled = true;
+  BINGO.invite(t, main).then(function (ok) {
+    $('addgo').disabled = false;
+    if (!ok) { toast('Het scherm met code ' + t + ' kon niet worden bereikt. Klopt de code en heeft het internet?'); return; }
+    $('addin').value = '';
+    toast('Verzoek verstuurd naar scherm ' + t + '…');
+    setTimeout(function () {
+      toast(live().length > voor ? 'Scherm ' + t + ' is toegevoegd ✅ (zonder geluid)' : 'Scherm ' + t + ' reageert nog niet. Staat Bingo scherm daar open?');
+    }, 5000);
+  });
+};
+$('addin').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('addgo').click(); });
 $('addclose').onclick = function () { $('addp').classList.remove('show'); };
 function showNet(s, code) {
   if ($('addp').classList.contains('show')) toonToevoegen();

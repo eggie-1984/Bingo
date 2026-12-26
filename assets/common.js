@@ -3,7 +3,7 @@
    (BroadcastChannel + localStorage). Er is geen server of internet nodig na de eerste keer laden. */
 var BINGO = (function () {
   var A = '../assets/';
-  var VERSIE = 'v10';   // ook aanpassen in spel/sw.js en scherm/sw.js
+  var VERSIE = 'v11';   // ook aanpassen in spel/sw.js en scherm/sw.js
   var KEY = 'fransenBingo2';
   var DEF = {title: '🚐 FAMILIE FRANSEN BINGO 🌴', sub: 'Familie Weekend 2027 · 23 – 25 juli · Schaijk', bg: null, intro: null, introOn: true, ball: '#f27a0d'};
 
@@ -90,6 +90,21 @@ var BINGO = (function () {
   function disconnect() {
     if (net.ch && net.client) { try { net.client.removeChannel(net.ch); } catch (e) {} }
     net.ch = null; net.code = null; setNet('uit');
+  }
+  // stuur een scherm dat nog op zijn eigen code staat een verzoek om over te stappen naar onze code
+  function invite(target, main) {
+    return new Promise(function (res) {
+      target = String(target || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!window.supabase || target.length !== 4) { res(false); return; }
+      if (!net.client) net.client = supabase.createClient(NET.url, NET.key, {auth: {persistSession: false, autoRefreshToken: false}});
+      var c = net.client.channel('fransen-bingo-' + target, {config: {broadcast: {self: false}}}), klaar = false;
+      function eind(ok) { if (klaar) return; klaar = true; setTimeout(function () { try { net.client.removeChannel(c); } catch (e) {} }, 1500); res(ok); }
+      c.subscribe(function (s) {
+        if (s === 'SUBSCRIBED') { try { c.send({type: 'broadcast', event: 'm', payload: {_id: mid(), t: 'join', code: main}}); eind(true); } catch (e) { eind(false); } }
+        else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') eind(false);
+      });
+      setTimeout(function () { eind(false); }, 8000);
+    });
   }
   function netStatus() { return net.status; }
   function netCode() { return net.code; }
@@ -260,5 +275,5 @@ var BINGO = (function () {
   return {A: A, DEF: DEF, on: on, send: send, load: load, save: save, settings: settings, saveSettings: saveSettings,
     idbGet: idbGet, idbPut: idbPut, idbAll: idbAll, idbClear: idbClear, getCfg: getCfg, putCfg: putCfg,
     say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp, updater: updater, VERSIE: VERSIE,
-    connect: connect, disconnect: disconnect, onNet: onNet, netStatus: netStatus, netCode: netCode, newCode: newCode, mid: mid};
+    connect: connect, disconnect: disconnect, onNet: onNet, netStatus: netStatus, netCode: netCode, invite: invite, newCode: newCode, mid: mid};
 })();
