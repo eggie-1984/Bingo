@@ -79,6 +79,28 @@ label{font-weight:bold}
 @keyframes vbpop{0%{transform:scale(.2)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes vbshake{0%,100%{transform:rotate(0)}10%,30%,50%,70%{transform:rotate(-3deg)}20%,40%,60%,80%{transform:rotate(3deg)}90%{transform:rotate(-1deg)}}
 #valsk{background:linear-gradient(#8a5cc7,#5b2f9a);box-shadow:0 5px 0 #3b1d66;width:100%;max-width:520px}
+#kchk{background:#eef6fb;border-radius:14px;padding:10px;margin:10px 0;text-align:center}
+#kchk .krow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+#kchk input{width:5.5em;font-size:22px;font-weight:bold;text-align:center;padding:6px;border-radius:10px;border:2px solid #9bb8cc}
+#kchk select{font-size:17px;padding:8px;border-radius:10px}
+#kchk .seg{display:inline-flex;border-radius:10px;overflow:hidden;border:2px solid var(--navy)}
+#kchk .seg button{margin:0;border-radius:0;box-shadow:none;background:#fff;color:var(--navy);padding:8px 12px;font-size:15px}
+#kchk .seg button.on{background:var(--navy);color:#fff}
+#kres{margin-top:8px;font-weight:bold;font-size:19px;border-radius:10px;padding:8px}
+#kres.goed{background:#1e9a55;color:#fff}
+#kres.fout{background:#c0391b;color:#fff}
+#kres.let{background:#f2b632;color:#3a2a00}
+#kres small{display:block;font-weight:normal;font-size:15px;margin-top:3px}
+#kvak{display:flex;flex-direction:column;gap:6px;margin-top:8px;align-items:center}
+.kv{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;width:100%;max-width:460px;padding:4px;border-radius:8px;background:#fff;border:2px solid #c9d6e0}
+.kv.win{border-color:#1e9a55;box-shadow:0 0 0 2px #1e9a55}
+.kv.best{border-color:#c0391b;box-shadow:0 0 0 2px #c0391b}
+.kv i{font-style:normal;aspect-ratio:1.25;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:15px;border-radius:5px;background:#f4f7fa;color:#9aa}
+.kv i.n{color:#334;background:#e9eef2}
+.kv i.d{background:#f08a3c;color:#fff}
+.kv i.l{background:#1e9a55;color:#fff;box-shadow:0 0 0 2px #0d5c32}
+.kv i.vol{outline:2px solid #1e9a55}
+.kvl{font-size:12px;color:#567;margin:2px 0 -4px;align-self:flex-start;width:100%;max-width:460px;text-align:left}
 </style>
 </head>
 <body>
@@ -91,6 +113,13 @@ label{font-weight:bold}
   <h2 style="margin-top:10px">🎉 Controleer de kaart</h2>
   <p>Getrokken nummers op volgorde (<span id="bcnt"></span>):</p>
   <div id="bnums"></div>
+  <div id="kchk">
+    <div class="krow"><b>Kaart nr.</b> <input id="knr" type="number" inputmode="numeric" min="1" max="125" placeholder="001">
+      <span class="seg" id="kseg"><button data-v="1">1 rij</button><button data-v="2">2 rijen</button><button data-v="3">Volle kaart</button></span>
+      <button id="kgo">🔎 Controleer</button></div>
+    <div id="kres" style="display:none"></div>
+    <div id="kvak"></div>
+  </div>
   <div class="ctl"><button class="alt" id="bagain">🎉 Nog een keer</button><button id="bgo">▶ Verder spelen</button><button id="bvals" style="background:linear-gradient(#8a5cc7,#5b2f9a)">❌ Valse bingo</button><button style="background:var(--red)" id="bnew">🔄 Nieuw spel</button></div>
 </div></div>
 
@@ -173,6 +202,7 @@ label{font-weight:bold}
 <script src="../assets/supabase.js"></script>
 <script src="../assets/qrcode.js"></script>
 <script src="../assets/common.js"></script>
+<script src="../assets/kaarten.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var st = BINGO.load(), set = BINGO.settings(), cfg = BINGO.DEF, schermen = {}, lockUntil = 0, own = {};
@@ -274,6 +304,57 @@ function undo() {
   var n = st.drawn[st.drawn.length - 1];
   ask('Nummer ' + n + ' terugleggen?', function () { st.drawn.pop(); commit(); toast('Nummer ' + n + ' is teruggelegd.'); });
 }
+/* ---------- kaart controleren ---------- */
+var kSoort = { 1: '1 rij', 2: '2 rijen', 3: 'een volle kaart' };
+function kSet(v) { set.kspel = v; BINGO.saveSettings(set); [].forEach.call($('kseg').children, function (b) { b.classList.toggle('on', +b.dataset.v === v); }); }
+kSet(set.kspel || 1);
+[].forEach.call($('kseg').children, function (b) { b.onclick = function () { kSet(+b.dataset.v); if ($('knr').value) controleer(); }; });
+$('kgo').onclick = controleer;
+$('knr').onkeydown = function (e) { if (e.key === 'Enter') controleer(); };
+function kaartNr(v) { v = String(v || '').replace(/\D/g, ''); return v ? ('00' + (+v)).slice(-3) : ''; }
+function volleRijen(vak, getrokken) { return vak.filter(function (r) { return r.every(function (n) { return getrokken[n]; }); }).length; }
+function controleer() {
+  var nr = kaartNr($('knr').value), k = BINGO_KAARTEN[nr], res = $('kres'), nodig = set.kspel || 1;
+  res.style.display = 'block';
+  if (!k) { res.className = 'let'; res.innerHTML = 'Kaart ' + (nr || '?') + ' bestaat niet<small>Hele kaarten: 1 t/m 50 · halve kaarten: 101 t/m 125</small>'; $('kvak').innerHTML = ''; return; }
+  var d = st.drawn, laatste = d[d.length - 1], nu = {}, voor = {};
+  d.forEach(function (n, i) { nu[n] = 1; if (i < d.length - 1) voor[n] = 1; });
+  var goed = [], eerder = [], best = null;
+  k.forEach(function (vak, vi) {
+    var a = volleRijen(vak, nu), b = volleRijen(vak, voor);
+    if (a >= nodig && b < nodig) goed.push(vi);
+    else if (a >= nodig) eerder.push(vi);
+    // wat ontbreekt er nog het minst in dit vak?
+    var mis = vak.map(function (r) { return r.filter(function (n) { return !nu[n]; }); }).sort(function (x, y) { return x.length - y.length; });
+    var tekort = [].concat.apply([], mis.slice(0, nodig));
+    if (!best || tekort.length < best.mis.length) best = { vak: vi, mis: tekort };
+  });
+  var soort = kSoort[nodig];
+  if (goed.length) {
+    res.className = 'goed';
+    res.innerHTML = '✅ Goede bingo! Kaart ' + nr + ' heeft ' + soort + '<small>In vak ' + (goed[0] + 1) + ', compleet gemaakt met het laatste nummer ' + laatste + '</small>';
+  } else if (eerder.length) {
+    res.className = 'let';
+    res.innerHTML = '⚠️ Kaart ' + nr + ' heeft ' + soort + ', maar niet met het laatste nummer (' + laatste + ')<small>Vak ' + (eerder[0] + 1) + ' was al eerder compleet – te laat geroepen?</small>';
+  } else {
+    res.className = 'fout';
+    res.innerHTML = '❌ Geen bingo op kaart ' + nr + ' (' + soort + ')<small>Beste kans in vak ' + (best.vak + 1) + ', mist nog: ' + best.mis.sort(function (a, b) { return a - b; }).join(', ') + '</small>';
+  }
+  var win = goed.length ? goed : eerder;
+  $('kvak').innerHTML = k.map(function (vak, vi) {
+    var cel = [];
+    vak.forEach(function (r, ri) {
+      var vol = r.every(function (n) { return nu[n]; }), rij = Array(9).fill(0);
+      r.forEach(function (n) { rij[Math.min(8, Math.floor(n / 10))] = n; });
+      rij.forEach(function (n) { cel.push(n ? '<i class="n' + (nu[n] ? ' d' : '') + (n === laatste ? ' l' : '') + (vol && win.indexOf(vi) >= 0 ? ' vol' : '') + '">' + n + '</i>' : '<i></i>'); });
+    });
+    return '<div class="kvl">Vak ' + (vi + 1) + '</div><div class="kv' + (win.indexOf(vi) >= 0 ? ' win' : (!win.length && vi === best.vak ? ' best' : '')) + '">' + cel.join('') + '</div>';
+  }).join('');
+  var w = $('kvak').querySelector('.win,.best');
+  if (w) setTimeout(function () { w.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50);
+}
+function kReset() { $('knr').value = ''; $('kres').style.display = 'none'; $('kvak').innerHTML = ''; }
+
 function valseBingo() {
   if (st.bingo) return;
   var lokaal = !geluidOpScherm();
@@ -313,6 +394,7 @@ function bingo() {
   st.bingo = true;
   $('bcnt').textContent = st.drawn.length + ' nummers';
   $('bnums').innerHTML = BINGO.sorted(st.drawn).map(function (n) { return '<span>' + n + '</span>'; }).join('');
+  kReset();
   $('bng').classList.add('show');
   playBingo();
 }
