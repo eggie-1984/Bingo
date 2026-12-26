@@ -192,7 +192,7 @@ label{font-weight:bold}
   <div id="timer"></div>
   <div class="main">
     <div class="ball" id="big">?</div>
-    <div class="info"><div class="count" id="count"></div><div class="last" id="last"></div></div>
+    <div class="info"><div class="count" id="count"></div><div id="kspeelt" style="font-weight:bold;color:var(--navy);font-size:15px;margin:2px 0 4px"></div><div class="last" id="last"></div></div>
   </div>
   <div class="ctl four">
     <button id="again">🔁 Herhaal</button>
@@ -208,6 +208,8 @@ label{font-weight:bold}
     <div class="row"><label>📺 Schermen:</label> <span id="slist">geen</span> <button class="alt" id="addscr">➕ Scherm toevoegen</button></div>
     <div class="row"><label>📡 Koppelen met code:</label> <input type="text" id="code" maxlength="4" placeholder="code" style="width:90px;padding:9px;font:inherit;font-weight:bold;text-transform:uppercase;border:2px solid #c9d6de;border-radius:10px;text-align:center"> <button class="alt" id="koppel">Koppelen</button> <button id="ontkoppel">Ontkoppelen</button> <span id="netst" style="font-weight:bold"></span></div>
     <div class="row"><label>Geluid via:</label> <select id="sound"><option value="scherm">Tv-scherm (scherm-app)</option><option value="spel">Dit apparaat</option></select></div>
+    <div class="row"><label>🎯 We spelen:</label> <label><input type="checkbox" class="kron" value="1"> 1 rij</label> <label><input type="checkbox" class="kron" value="2"> 2 rijen</label> <label><input type="checkbox" class="kron" value="3"> Volle kaart</label></div>
+    <div class="row"><label>Nu bezig met:</label> <select id="kspel"></select> <small>Na een goedgekeurde bingo en ▶ Verder spelen gaat hij vanzelf naar de volgende ronde. Bij een nieuw spel begint hij weer bij de eerste.</small></div>
     <div class="row"><label>Timer:</label> <select id="tmode"><option value="uit">Uit</option><option value="sinds">⏱ Tijd sinds vorig nummer</option><option value="af">⏳ Aftellen tot volgend nummer</option></select> <select id="tsec"><option value="15">15 sec</option><option value="20">20 sec</option><option value="30">30 sec</option><option value="45">45 sec</option><option value="60">1 min</option><option value="90">1,5 min</option><option value="120">2 min</option><option value="180">3 min</option></select></div>
     <div class="row"><label><input type="checkbox" id="blijst"> Bij BINGO alle getrokken nummers op het tv-scherm tonen</label></div>
     <div class="row"><label>Tot:</label> <select id="max"><option>75</option><option>90</option></select></div>
@@ -323,7 +325,30 @@ function undo() {
 }
 /* ---------- kaart controleren ---------- */
 var kSoort = { 1: '1 rij', 2: '2 rijen', 3: 'een volle kaart' };
-function kSet(v) { set.kspel = v; BINGO.saveSettings(set); [].forEach.call($('kseg').children, function (b) { b.classList.toggle('on', +b.dataset.v === v); }); }
+var kNaam = ['', '1 rij', '2 rijen', 'volle kaart'], kGoed = false;
+function rondes() { var r = (set.rondes || [1, 2, 3]).filter(function (x) { return x >= 1 && x <= 3; }); return r.length ? r : [1]; }
+function kSet(v) {
+  set.kspel = v; BINGO.saveSettings(set);
+  [].forEach.call($('kseg').children, function (b) { b.classList.toggle('on', +b.dataset.v === v); });
+  var r = rondes();
+  $('kspel').innerHTML = r.map(function (x) { return '<option value="' + x + '">' + kNaam[x] + '</option>'; }).join('') + (r.indexOf(v) < 0 ? '<option value="' + v + '">' + kNaam[v] + '</option>' : '');
+  $('kspel').value = String(v);
+  [].forEach.call(document.querySelectorAll('.kron'), function (c) { c.checked = r.indexOf(+c.value) >= 0; });
+  var i = r.indexOf(v), na = i >= 0 && i < r.length - 1 ? ' · daarna ' + kNaam[r[i + 1]] : (r.length > 1 && i === r.length - 1 ? ' · laatste ronde' : '');
+  $('kspeelt').textContent = '🎯 Nu: ' + kNaam[v] + na;
+}
+$('kspel').onchange = function () { kSet(+this.value); };
+[].forEach.call(document.querySelectorAll('.kron'), function (c) {
+  c.onchange = function () {
+    var r = [].filter.call(document.querySelectorAll('.kron'), function (x) { return x.checked; }).map(function (x) { return +x.value; });
+    if (!r.length) { this.checked = true; return; }
+    set.rondes = r; kSet(r.indexOf(set.kspel) >= 0 ? set.kspel : r[0]);
+  };
+});
+function volgendeRonde() {
+  var r = rondes(), i = r.indexOf(set.kspel);
+  if (i >= 0 && i < r.length - 1) { kSet(r[i + 1]); toast('🎯 Volgende ronde: ' + kNaam[r[i + 1]]); }
+}
 kSet(set.kspel || 1);
 [].forEach.call($('kseg').children, function (b) { b.onclick = function () { kSet(+b.dataset.v); if ($('knr').value) controleer(); }; });
 $('kgo').onclick = controleer;
@@ -347,6 +372,7 @@ function controleer() {
     if (!best || tekort.length < best.mis.length) best = { vak: vi, mis: tekort };
   });
   var soort = kSoort[nodig];
+  kGoed = !!goed.length;
   if (goed.length) {
     res.className = 'goed';
     res.innerHTML = '✅ Goede bingo! Kaart ' + nr + ' heeft ' + soort + '<small>In vak ' + (goed[0] + 1) + ', compleet gemaakt met het laatste nummer ' + laatste + '</small>';
@@ -370,7 +396,7 @@ function controleer() {
   var w = $('kvak').querySelector('.win,.best');
   if (w) setTimeout(function () { w.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50);
 }
-function kReset() { $('knr').value = ''; $('kres').style.display = 'none'; $('kvak').innerHTML = ''; }
+function kReset() { kGoed = false; $('knr').value = ''; $('kres').style.display = 'none'; $('kvak').innerHTML = ''; }
 
 function valseBingo() {
   if (st.bingo) return;
@@ -415,8 +441,8 @@ function bingo() {
   $('bng').classList.add('show');
   playBingo();
 }
-function endBingo() { st.bingo = false; $('bvid').pause(); BINGO.stopApplaus(); $('bng').classList.remove('show'); commit(); }
-function newGame() { st.drawn = []; st.at = 0; st.bingo = false; $('bvid').pause(); BINGO.stopApplaus(); $('bng').classList.remove('show'); commit(); }
+function endBingo() { if (kGoed) { kGoed = false; volgendeRonde(); } st.bingo = false; $('bvid').pause(); BINGO.stopApplaus(); $('bng').classList.remove('show'); commit(); }
+function newGame() { kGoed = false; kSet(rondes()[0]); st.drawn = []; st.at = 0; st.bingo = false; $('bvid').pause(); BINGO.stopApplaus(); $('bng').classList.remove('show'); commit(); }
 
 $('draw').onclick = draw;
 $('again').onclick = again;
@@ -426,7 +452,7 @@ $('vbo').onclick = function () { this.classList.remove('show'); };
 $('reset').onclick = function () { ask('Nieuw spel starten? Alle getrokken nummers worden gewist.', newGame); };
 $('bagain').onclick = playBingo;
 $('bgo').onclick = endBingo;
-$('bvals').onclick = function () { endBingo(); valseBingo(); };
+$('bvals').onclick = function () { kGoed = false; endBingo(); valseBingo(); };
 $('bnew').onclick = function () { ask('Nieuw spel starten? Alle getrokken nummers worden gewist.', newGame); };
 $('max').onchange = function () {
   var sel = this, nv = +sel.value;
