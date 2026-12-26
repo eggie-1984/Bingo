@@ -3,7 +3,7 @@
    (BroadcastChannel + localStorage). Er is geen server of internet nodig na de eerste keer laden. */
 var BINGO = (function () {
   var A = '../assets/';
-  var VERSIE = 'v18';   // ook aanpassen in spel/sw.js en scherm/sw.js
+  var VERSIE = 'v19';   // ook aanpassen in spel/sw.js en scherm/sw.js
   var KEY = 'fransenBingo2';
   var DEF = {editie: 'fransen', title: '🚐 FAMILIE FRANSEN BINGO 🌴', sub: 'Familie Weekend 2027 · 23 – 25 juli · Schaijk', bg: null, intro: null, introOn: true, ball: '#f27a0d'};
   // vaste edities: afbeeldingen zitten in de app zelf (assets/edities)
@@ -224,10 +224,10 @@ var BINGO = (function () {
   function say(n, voice) {
     if (voice === '__own__') {
       return idbGet('n', n).then(function (b) {
-        if (b) play(URL.createObjectURL(b)); else play(A + 'maarten/' + n + '.mp3');
+        if (b) play(URL.createObjectURL(b)); else play('../stem/' + n + '.mp3');
       });
     }
-    if (voice === '__maarten__' || !voice) { play(A + 'maarten/' + n + '.mp3'); return Promise.resolve(); }
+    if (voice === '__maarten__' || !voice) { play('../stem/' + n + '.mp3'); return Promise.resolve(); }
     tts(n, voice); return Promise.resolve();
   }
   function playApplaus() {

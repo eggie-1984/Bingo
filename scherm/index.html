@@ -199,7 +199,7 @@ document.addEventListener('visibilitychange', function () {
 $('tik').onclick = function () {
   geluid = true;
   // geluid 'ontgrendelen' binnen deze tik
-  try { var a = new Audio('../assets/maarten/1.mp3'); a.volume = 0; a.play().then(function () { a.pause(); }).catch(function () {}); } catch (e) {}
+  try { var a = new Audio('../stem/1.mp3'); a.volume = 0; a.play().then(function () { a.pause(); }).catch(function () {}); } catch (e) {}
   var sv = $('sv'); sv.muted = true; sv.play().then(function () { sv.pause(); sv.currentTime = 0; }).catch(function () {});
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
   if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(function () {});
