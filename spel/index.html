@@ -136,14 +136,14 @@ label{font-weight:bold}
     <div class="row"><label>Tot:</label> <select id="max"><option>75</option><option>90</option></select></div>
     <div class="row"><button class="alt" id="recopen">🎙 Eigen stem opnemen</button><button id="cfgopen">⚙ Beheer (titel, afbeeldingen)</button><button class="alt" id="open">🖥 Scherm openen (laptop)</button></div>
   </details>
-  <div class="foot">Laptop: spatiebalk = nummer · H = herhaal · B = bingo</div>
+  <div class="foot">Laptop: spatiebalk = nummer · H = herhaal · B = bingo · <span id="versie"></span></div>
 </div>
 
 <script src="../assets/supabase.js"></script>
 <script src="../assets/common.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
-var st = BINGO.load(), set = BINGO.settings(), cfg = BINGO.DEF, scherm = null, lockUntil = 0, own = {};
+var st = BINGO.load(), set = BINGO.settings(), cfg = BINGO.DEF, schermen = {}, lockUntil = 0, own = {};
 
 function toast(t) { var e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = 'none'; }, 3500); }
 function ask(text, yes, no) {
@@ -156,20 +156,31 @@ function ask(text, yes, no) {
 function anyModal() { return !!document.querySelector('.modal.show'); }
 
 /* ---------- tv-scherm ---------- */
-function schermOk() { return scherm && Date.now() - scherm.tijd < 3500; }
+// alle tv-schermen die de afgelopen seconden iets van zich lieten horen
+function live() { var t = Date.now(), a = []; for (var k in schermen) if (t - schermen[k].tijd < 3500) a.push(schermen[k]); return a; }
+function schermOk() { return live().length > 0; }
 // eigen opnames staan alleen op dit toestel; bij een scherm via internet spelen we die hier af
-function geluidOpScherm() { return set.sound === 'scherm' && schermOk() && scherm.geluid && !(scherm.via === 'net' && set.voice === '__own__'); }
+function geluidScherm(s) { return s.geluid && !(s.via === 'net' && set.voice === '__own__'); }
+function geluidOpScherm() { return set.sound === 'scherm' && live().some(geluidScherm); }
 function renderStatus() {
-  var s = $('status'), ok = schermOk();
+  var s = $('status'), l = live(), ok = l.length > 0;
   s.className = ok ? 'ok' : '';
   if (!ok) s.textContent = '📺 Tv-scherm niet gevonden – open de scherm-app' + (set.sound === 'scherm' ? ' (geluid komt nu uit deze telefoon)' : '');
-  else if (!scherm.geluid) s.textContent = '📺 Tv-scherm verbonden – tik één keer op het tv-scherm om het geluid aan te zetten';
-  else s.textContent = '📺 Tv-scherm verbonden ✅' + (scherm.via === 'net' ? ' via internet' : '') + (scherm.zichtbaar === 'visible' ? '' : ' (op de achtergrond)') + ' · geluid via ' + (geluidOpScherm() ? 'tv' : 'deze telefoon');
+  else {
+    var wie = l.length === 1 ? '📺 Tv-scherm verbonden ✅' + (l[0].via === 'net' ? ' via internet' : '') : '📺 ' + l.length + ' schermen verbonden ✅';
+    var klank = geluidOpScherm() ? 'tv' : 'deze telefoon';
+    if (set.sound === 'scherm' && !l.some(function (x) { return x.geluid; })) klank += ' (tik op het tv-scherm met "Geluid op dit scherm: aan")';
+    s.textContent = wie + ' · geluid via ' + klank;
+  }
 }
 setInterval(renderStatus, 1000);
 
 BINGO.on(function (m) {
-  if (m.t === 'scherm') { var eerst = !schermOk(); scherm = m; if (eerst) { renderStatus(); if (m.via === 'net') syncNet(); } }
+  if (m.t === 'scherm') {
+    var id = m.sid || 'scherm', oud = schermen[id], nieuw = !oud || Date.now() - oud.tijd > 3500;
+    schermen[id] = m;
+    if (nieuw) { renderStatus(); if (m.via === 'net') syncNet(); }
+  }
   else if (m.t === 'hallo') syncNet();
   else if (m.t === 'state') { st = BINGO.load(); render(false); }
   else if (m.t === 'key') hostKey(m.k);
@@ -507,11 +518,12 @@ $('ontkoppel').onclick = function () { try { localStorage.removeItem('fransenBin
 
 /* ---------- start ---------- */
 fillVoices(); applyHost(); render(false); renderStatus();
+$('versie').textContent = 'versie ' + BINGO.VERSIE;
 BINGO.installButton($('install'), function (t) { ask(t, function () {}); $('dlgno').style.display = 'none'; $('dlgyes').textContent = 'OK'; });
 BINGO.idbAll('n').then(function (o) { own = o; fillVoices(); });
 BINGO.getCfg().then(function (c) { cfg = c; applyHost(); });
 if (st.bingo) { st.bingo = false; BINGO.save(st); }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+BINGO.updater();
 </script>
 </body>
 </html>

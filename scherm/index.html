@@ -46,6 +46,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"T
 #tik .koppel b{font-size:2.6vmin}
 #badge{position:fixed;left:2vmin;bottom:2vmin;z-index:15;transform-origin:left bottom;transform:scale(.8);opacity:0;transition:opacity .6s;pointer-events:none}
 #badge.show{opacity:1}
+#sopt{display:flex;gap:1.6vmin;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:2.4vmin}
+#sopt button,#codef button{font:bold max(2.6vmin,13px) "Trebuchet MS",Verdana,sans-serif;border:0;border-radius:1.6vmin;padding:1.4vmin 2.4vmin;background:#fff;color:#17406b;cursor:pointer}
+#sopt button.uit{background:#5b6f7f;color:#fff}
+#codef input{font:bold max(3vmin,15px) "Trebuchet MS",Verdana,sans-serif;width:10ch;text-align:center;text-transform:uppercase;border:0;border-radius:1.6vmin;padding:1.2vmin}
+#gear{position:fixed;right:2vmin;bottom:2vmin;z-index:30;font-size:max(3.4vmin,18px);border:0;border-radius:50%;width:max(7vmin,40px);height:max(7vmin,40px);background:rgba(23,64,107,.75);color:#fff;cursor:pointer;opacity:0;transition:opacity .5s;pointer-events:none}
+#gear.show{opacity:1;pointer-events:auto}
 #install{margin-top:4vmin;font:bold max(3.6vmin,16px) "Trebuchet MS",Verdana,sans-serif;border:0;border-radius:2vmin;padding:2.2vmin 4vmin;background:#f27a0d;color:#fff;cursor:pointer}
 </style>
 </head>
@@ -58,12 +64,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"T
 <div id="tik"><b>👆 Tik om te starten</b><span>Daarna mag het scherm geluid maken (stem en applaus) en blijft het aan.<br>Dubbeltik later = volledig scherm aan/uit.</span>
   <button id="install" style="display:none">📲 Installeer Bingo scherm als app</button>
   <span id="ihelp" style="display:none;background:rgba(255,255,255,.15);padding:2vmin;border-radius:2vmin"></span>
-  <div class="koppel" id="tkoppel"></div></div>
+  <div class="koppel" id="tkoppel"></div>
+  <div id="sopt">
+    <button id="sndt">🔊 Geluid op dit scherm: aan</button>
+    <button id="codeb">🔗 Code van een ander scherm gebruiken</button>
+    <span id="codef" style="display:none"><input id="codei" maxlength="4" placeholder="CODE"> <button id="codeok">OK</button></span>
+    <button id="codeeigen" style="display:none">↩ Eigen code terug</button>
+  </div><span id="versie" style="font-size:2vmin;opacity:.7;margin-top:1.4vmin"></span></div>
+<button id="gear" title="Instellingen">⚙</button>
 <script src="../assets/supabase.js"></script>
 <script src="../assets/qrcode.js"></script>
 <script src="../assets/common.js"></script>
 <script>
-var lastSpel = 0;
+var lastSpel = 0, sid = BINGO.mid(), soundOn = localStorage.getItem('fransenBingo2Snd') !== '0';
 var st = BINGO.load(), cfg = BINGO.DEF, geluid = false, shownBn = st.bn, lastCur = null;
 var $ = function (id) { return document.getElementById(id); };
 
@@ -102,7 +115,7 @@ function render() {
     $('bl').innerHTML = BINGO.sorted(d).map(function (n) { return '<span>' + n + '</span>'; }).join('');
     if (shownBn !== st.bn) {
       shownBn = st.bn;
-      var metGeluid = st.snd === 'scherm' && geluid;
+      var metGeluid = st.snd === 'scherm' && geluid && soundOn;
       bw.classList.remove('done');
       sv.muted = !metGeluid; sv.currentTime = 0; sv.play().catch(function () { sv.muted = true; sv.play().catch(function () {}); });
       if (metGeluid) BINGO.playApplaus();
@@ -116,14 +129,14 @@ $('sv').addEventListener('ended', function () { $('bw').classList.add('done'); }
 BINGO.on(function (m) {
   if (m.t === 'state') { st = BINGO.load(); render(); }
   else if (m.t === 'cfg') BINGO.getCfg().then(function (c) { cfg = c; applyCfg(); });
-  else if (m.t === 'say' && geluid) BINGO.say(m.n, m.voice);
-  else if (m.t === 'test' && geluid) { if (m.voice === '__maarten__' || m.voice === '__own__') BINGO.say(47, m.voice); else BINGO.tts('Het nummer is 47', m.voice); }
+  else if (m.t === 'say' && geluid && soundOn) BINGO.say(m.n, m.voice);
+  else if (m.t === 'test' && geluid && soundOn) { if (m.voice === '__maarten__' || m.voice === '__own__') BINGO.say(47, m.voice); else BINGO.tts('Het nummer is 47', m.voice); }
   else if (m.t === 'ping' || m.t === 'hallo') hartslag();
   else if (m.t === 'spel') { lastSpel = Date.now(); badge(); }
 });
 
 // laat de spel-app weten dat dit scherm open is en of het geluid mag maken
-function hartslag() { BINGO.send({t: 'scherm', geluid: geluid, zichtbaar: document.visibilityState, tijd: Date.now()}); }
+function hartslag() { BINGO.send({t: 'scherm', sid: sid, geluid: geluid && soundOn, zichtbaar: document.visibilityState, tijd: Date.now()}); }
 setInterval(hartslag, 1000); hartslag();
 document.addEventListener('visibilitychange', function () {
   hartslag();
@@ -155,9 +168,13 @@ BINGO.getCfg().then(function (c) { cfg = c; applyCfg(); });
 render();
 
 /* koppelen met een ander toestel via internet */
-var code = localStorage.getItem('fransenBingo2Code');
-if (!code) { code = BINGO.newCode(); try { localStorage.setItem('fransenBingo2Code', code); } catch (e) {} }
-var spelUrl = location.href.split('#')[0].split('?')[0].replace(/scherm\/(index\.html)?$/, 'spel/') + '?code=' + code;
+// eigen code van dit scherm, en de code die nu gebruikt wordt (kan die van een ander scherm zijn)
+var eigen = localStorage.getItem('fransenBingo2Own') || localStorage.getItem('fransenBingo2Code');
+if (!eigen) eigen = BINGO.newCode();
+var code = localStorage.getItem('fransenBingo2Code') || eigen;
+function bewaar(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+bewaar('fransenBingo2Own', eigen); bewaar('fransenBingo2Code', code);
+var spelBase = location.href.split('#')[0].split('?')[0].replace(/scherm\/(index\.html)?$/, 'spel/'), spelUrl = spelBase + '?code=' + code;
 function qrSvg() {
   if (!window.qrcode) return '';
   var q = qrcode(0, 'M'); q.addData(spelUrl); q.make();
@@ -167,13 +184,48 @@ function koppelHtml(status) {
   var t = status === 'verbonden' ? '📡 Klaar voor koppelen' : status === 'verbinden' ? '📡 Verbinden…' : '📡 Geen internet – koppelen via een ander toestel lukt nu niet';
   return '<div class="qr">' + qrSvg() + '</div><div><b>Bedienen met een andere telefoon?</b><small>Scan de QR-code of vul in Bingo spel deze code in:</small><div class="code">' + code + '</div><small>' + t + '</small></div>';
 }
-function toonKoppel(status) { $('badge').innerHTML = koppelHtml(status); $('tkoppel').innerHTML = koppelHtml(status); }
+var netNu = 'verbinden';
+function toonKoppel(status) { netNu = status; $('badge').innerHTML = koppelHtml(status); $('tkoppel').innerHTML = koppelHtml(status); }
 BINGO.onNet(toonKoppel);
 toonKoppel('verbinden');
 BINGO.connect(code);
+
+/* instellingen van dit scherm */
+function toonOpties() {
+  var b = $('sndt');
+  b.textContent = soundOn ? '🔊 Geluid op dit scherm: aan' : '🔇 Geluid op dit scherm: uit';
+  b.className = soundOn ? '' : 'uit';
+  $('codeeigen').style.display = code !== eigen ? '' : 'none';
+}
+function nieuweCode(c) {
+  code = c; spelUrl = spelBase + '?code=' + code; bewaar('fransenBingo2Code', code);
+  toonKoppel('verbinden'); BINGO.connect(code); toonOpties();
+}
+['sopt', 'codef', 'codei'].forEach(function (id) { $(id).addEventListener('click', function (e) { e.stopPropagation(); }); });
+$('sndt').onclick = function () { soundOn = !soundOn; bewaar('fransenBingo2Snd', soundOn ? '1' : '0'); if (!soundOn) { BINGO.stop(); BINGO.stopApplaus(); } toonOpties(); hartslag(); };
+$('codeb').onclick = function () { $('codef').style.display = ''; $('codei').focus(); };
+$('codeok').onclick = function () {
+  var c = $('codei').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (c.length !== 4) { $('codei').focus(); return; }
+  $('codef').style.display = 'none'; $('codei').value = '';
+  // een extra scherm maakt standaard geen geluid, anders hoor je alles dubbel
+  if (c !== eigen && soundOn) { soundOn = false; bewaar('fransenBingo2Snd', '0'); }
+  nieuweCode(c);
+};
+$('codei').addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') $('codeok').click(); });
+$('codeeigen').onclick = function () { nieuweCode(eigen); };
+toonOpties();
+$('versie').textContent = 'versie ' + BINGO.VERSIE;
+
+/* tandwiel: verschijnt even als je de muis beweegt of tikt, en opent de instellingen weer */
+var gearT = null;
+function toonGear() { if (!$('tik').classList.contains('hide')) return; $('gear').classList.add('show'); clearTimeout(gearT); gearT = setTimeout(function () { $('gear').classList.remove('show'); }, 3000); }
+document.addEventListener('mousemove', toonGear);
+document.addEventListener('touchstart', toonGear, {passive: true});
+$('gear').onclick = function (e) { e.stopPropagation(); $('gear').classList.remove('show'); $('tik').classList.remove('hide'); };
 BINGO.installButton($('install'), function (t) { var h = $('ihelp'); h.textContent = t; h.style.display = 'block'; });
 $('ihelp').addEventListener('click', function (e) { e.stopPropagation(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+BINGO.updater();
 </script>
 </body>
 </html>
