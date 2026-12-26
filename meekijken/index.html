@@ -106,7 +106,8 @@ function render() {
   var bw = $('bw'), sv = $('sv');
   bw.classList.toggle('show', !!st.bingo);
   if (st.bingo) {
-    $('bl').innerHTML = BINGO.sorted(d).map(function (n) { return '<span>' + n + '</span>'; }).join('');
+    $('bl').style.display = st.bl === false ? 'none' : '';
+    $('bl').innerHTML = st.bl === false ? '' : BINGO.sorted(d).map(function (n) { return '<span>' + n + '</span>'; }).join('');
     if (shownBn !== st.bn) { shownBn = st.bn; bw.classList.remove('done'); sv.muted = true; sv.currentTime = 0; sv.play().catch(function () {}); }
   } else { sv.pause(); shownBn = st.bn; }
 }
