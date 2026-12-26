@@ -91,7 +91,7 @@ label{font-weight:bold}
   <h2 style="margin-top:10px">🎉 Controleer de kaart</h2>
   <p>Getrokken nummers op volgorde (<span id="bcnt"></span>):</p>
   <div id="bnums"></div>
-  <div class="ctl"><button class="alt" id="bagain">🎉 Nog een keer</button><button id="bgo">▶ Verder spelen</button><button style="background:var(--red)" id="bnew">🔄 Nieuw spel</button></div>
+  <div class="ctl"><button class="alt" id="bagain">🎉 Nog een keer</button><button id="bgo">▶ Verder spelen</button><button id="bvals" style="background:linear-gradient(#8a5cc7,#5b2f9a)">❌ Valse bingo</button><button style="background:var(--red)" id="bnew">🔄 Nieuw spel</button></div>
 </div></div>
 
 <div class="modal" id="rec"><div class="box">
@@ -328,6 +328,7 @@ $('vbo').onclick = function () { this.classList.remove('show'); };
 $('reset').onclick = function () { ask('Nieuw spel starten? Alle getrokken nummers worden gewist.', newGame); };
 $('bagain').onclick = playBingo;
 $('bgo').onclick = endBingo;
+$('bvals').onclick = function () { endBingo(); valseBingo(); };
 $('bnew').onclick = function () { ask('Nieuw spel starten? Alle getrokken nummers worden gewist.', newGame); };
 $('max').onchange = function () {
   var sel = this, nv = +sel.value;
