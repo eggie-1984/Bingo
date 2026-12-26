@@ -3,7 +3,7 @@
    (BroadcastChannel + localStorage). Er is geen server of internet nodig na de eerste keer laden. */
 var BINGO = (function () {
   var A = '../assets/';
-  var VERSIE = 'v8';   // ook aanpassen in spel/sw.js en scherm/sw.js
+  var VERSIE = 'v10';   // ook aanpassen in spel/sw.js en scherm/sw.js
   var KEY = 'fransenBingo2';
   var DEF = {title: '🚐 FAMILIE FRANSEN BINGO 🌴', sub: 'Familie Weekend 2027 · 23 – 25 juli · Schaijk', bg: null, intro: null, introOn: true, ball: '#f27a0d'};
 
@@ -92,6 +92,7 @@ var BINGO = (function () {
     net.ch = null; net.code = null; setNet('uit');
   }
   function netStatus() { return net.status; }
+  function netCode() { return net.code; }
   function newCode() {
     var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', c = '';
     for (var i = 0; i < 4; i++) c += a[Math.floor(Math.random() * a.length)];
@@ -259,5 +260,5 @@ var BINGO = (function () {
   return {A: A, DEF: DEF, on: on, send: send, load: load, save: save, settings: settings, saveSettings: saveSettings,
     idbGet: idbGet, idbPut: idbPut, idbAll: idbAll, idbClear: idbClear, getCfg: getCfg, putCfg: putCfg,
     say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp, updater: updater, VERSIE: VERSIE,
-    connect: connect, disconnect: disconnect, onNet: onNet, netStatus: netStatus, newCode: newCode, mid: mid};
+    connect: connect, disconnect: disconnect, onNet: onNet, netStatus: netStatus, netCode: netCode, newCode: newCode, mid: mid};
 })();

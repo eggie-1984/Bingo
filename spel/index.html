@@ -94,6 +94,15 @@ label{font-weight:bold}
   <div class="ctl" style="margin-top:8px"><button id="rclear">🗑 Alles wissen</button><button class="alt" id="rclose">Klaar</button></div>
 </div></div>
 
+<div class="modal" id="addp"><div class="box">
+  <h2>➕ Scherm toevoegen</h2>
+  <div id="addqr" style="width:min(60vw,260px);margin:6px auto;background:#fff"></div>
+  <div style="font:bold 44px Impact,'Arial Black',sans-serif;letter-spacing:.12em;color:#f27a0d" id="addcode"></div>
+  <p style="text-align:left;font-size:15px;line-height:1.5"><b>Extra tv, beamer of laptop:</b> scan deze QR-code met dat apparaat (of open daar Bingo scherm, kies ⚙ → <i>Code van een ander scherm gebruiken</i> en vul de code hierboven in). Het nieuwe scherm maakt standaard geen geluid, zodat je niets dubbel hoort.<br>
+  <b>Meekijken op een telefoon:</b> scan de kleine QR-code linksonder op het tv-scherm.</p>
+  <p id="addnet" style="font-weight:bold"></p>
+  <div class="ctl"><button class="alt" id="addclose">Klaar</button></div>
+</div></div>
 <div class="modal" id="cfgp"><div class="box">
   <h2 style="text-align:center">⚙ Beheer</h2>
   <div class="row"><label>Titel</label><input type="text" id="ctitle"></div>
@@ -131,7 +140,8 @@ label{font-weight:bold}
     <summary>⚙ Instellingen</summary>
     <div class="row"><label><input type="checkbox" id="speak"> Voorlezen</label></div>
     <div class="row"><label>Stem:</label> <select id="voice"></select> <button id="test">🔊 Test</button></div>
-    <div class="row"><label>📡 Tv-scherm op een ander toestel:</label> <input type="text" id="code" maxlength="4" placeholder="code" style="width:90px;padding:9px;font:inherit;font-weight:bold;text-transform:uppercase;border:2px solid #c9d6de;border-radius:10px;text-align:center"> <button class="alt" id="koppel">Koppelen</button> <button id="ontkoppel">Ontkoppelen</button> <span id="netst" style="font-weight:bold"></span></div>
+    <div class="row"><label>📺 Schermen:</label> <span id="slist">geen</span> <button class="alt" id="addscr">➕ Scherm toevoegen</button></div>
+    <div class="row"><label>📡 Koppelen met code:</label> <input type="text" id="code" maxlength="4" placeholder="code" style="width:90px;padding:9px;font:inherit;font-weight:bold;text-transform:uppercase;border:2px solid #c9d6de;border-radius:10px;text-align:center"> <button class="alt" id="koppel">Koppelen</button> <button id="ontkoppel">Ontkoppelen</button> <span id="netst" style="font-weight:bold"></span></div>
     <div class="row"><label>Geluid via:</label> <select id="sound"><option value="scherm">Tv-scherm (scherm-app)</option><option value="spel">Dit apparaat</option></select></div>
     <div class="row"><label>Tot:</label> <select id="max"><option>75</option><option>90</option></select></div>
     <div class="row"><button class="alt" id="recopen">🎙 Eigen stem opnemen</button><button id="cfgopen">⚙ Beheer (titel, afbeeldingen)</button><button class="alt" id="open">🖥 Scherm openen (laptop)</button></div>
@@ -140,6 +150,7 @@ label{font-weight:bold}
 </div>
 
 <script src="../assets/supabase.js"></script>
+<script src="../assets/qrcode.js"></script>
 <script src="../assets/common.js"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
@@ -180,6 +191,9 @@ BINGO.on(function (m) {
   if (m.t === 'scherm') {
     var id = m.sid || 'scherm', oud = schermen[id], nieuw = !oud || Date.now() - oud.tijd > 3500;
     schermen[id] = m;
+    // scherm op dit zelfde apparaat? Dan meteen ook via internet in zijn kanaal,
+    // zodat telefoons die via de meekijk-QR kijken de nummers ook krijgen.
+    if (m.via === 'lokaal' && m.code && !geenAuto && BINGO.netStatus() === 'uit') koppel(m.code, true);
     if (nieuw) { renderStatus(); if (m.via === 'net') syncNet(); }
   }
   else if (m.t === 'hallo') syncNet();
@@ -491,21 +505,47 @@ function sendCfgNet() {
   });
 }
 function syncNet() { BINGO.send({t: 'state'}); sendCfgNet(); }
+/* ---------- schermen: overzicht en toevoegen ---------- */
+function renderSchermen() {
+  var l = live(), e = $('slist');
+  if (!l.length) { e.textContent = 'geen'; return; }
+  var tv = l.filter(function (x) { return !x.kijker; }), kijk = l.length - tv.length, mg = tv.filter(function (x) { return x.geluid; }).length;
+  var d = [];
+  if (tv.length) d.push(tv.length + (tv.length === 1 ? ' tv-scherm' : ' tv-schermen') + (mg ? ' (' + mg + ' met geluid)' : ''));
+  if (kijk) d.push(kijk + (kijk === 1 ? ' telefoon kijkt mee' : ' telefoons kijken mee'));
+  e.textContent = d.join(' · ');
+}
+setInterval(renderSchermen, 1000);
+function toonToevoegen() {
+  var c = BINGO.netCode && BINGO.netCode();
+  if (!c) { c = BINGO.newCode(); koppel(c); }
+  var url = location.href.split('#')[0].split('?')[0].replace(/spel\/(index\.html)?$/, 'scherm/') + '?code=' + c + '&tv=1';
+  var q = qrcode(0, 'M'); q.addData(url); q.make();
+  $('addqr').innerHTML = q.createSvgTag({cellSize: 4, margin: 2, scalable: true});
+  $('addcode').textContent = c;
+  var s = BINGO.netStatus();
+  $('addnet').textContent = s === 'verbonden' ? '📡 Klaar: nieuwe schermen worden meteen gekoppeld.' : s === 'verbinden' ? '⏳ Verbinden met internet…' : '⚠ Geen internet: een scherm op een ander apparaat kan nu niet koppelen.';
+  $('addp').classList.add('show');
+}
+$('addscr').onclick = toonToevoegen;
+$('addclose').onclick = function () { $('addp').classList.remove('show'); };
 function showNet(s, code) {
+  if ($('addp').classList.contains('show')) toonToevoegen();
   var e = $('netst');
   e.textContent = s === 'uit' ? '' : s === 'verbonden' ? '✅ ' + code : s === 'verbinden' ? '⏳ verbinden…' : '⚠ geen verbinding';
   $('ontkoppel').style.display = s === 'uit' ? 'none' : '';
   if (s === 'verbonden') syncNet();
 }
 BINGO.onNet(showNet); showNet('uit');
-function koppel(code) {
+var geenAuto = false;
+function koppel(code, auto) {
   code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 4) { toast('Vul de code van 4 tekens in die op het tv-scherm staat.'); return; }
-  try { localStorage.setItem('fransenBingo2Link', code); } catch (e) {}
+  if (!auto) { try { localStorage.setItem('fransenBingo2Link', code); } catch (e) {} }
   $('code').value = code; BINGO.connect(code);
 }
 $('koppel').onclick = function () { koppel($('code').value); };
-$('ontkoppel').onclick = function () { try { localStorage.removeItem('fransenBingo2Link'); } catch (e) {} BINGO.disconnect(); $('code').value = ''; toast('Ontkoppeld. Het spel werkt nu alleen op dit toestel.'); };
+$('ontkoppel').onclick = function () { geenAuto = true; try { localStorage.removeItem('fransenBingo2Link'); } catch (e) {} BINGO.disconnect(); $('code').value = ''; toast('Ontkoppeld. Het spel werkt nu alleen op dit toestel.'); };
 (function () {
   var q = /[?&]code=([A-Za-z0-9]{4})/.exec(location.search);
   if (q) {

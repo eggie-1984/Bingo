@@ -84,7 +84,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"T
 <script src="../assets/common.js"></script>
 <script>
 // geopend via de meekijk-QR (…/scherm/?code=ABCD)? Dan is dit een kijkscherm: geen geluid, geen vragen
-var kijkMatch = /[?&]code=([A-Za-z0-9]{4})/.exec(location.search), kijker = !!kijkMatch;
+// ?code=ABCD        → kijkscherm (telefoon die meekijkt)
+// ?code=ABCD&tv=1   → extra tv-scherm, toegevoegd vanuit de spel-app
+var kijkMatch = /[?&]code=([A-Za-z0-9]{4})/.exec(location.search);
+var extraTv = !!kijkMatch && /[?&]tv=1/.test(location.search), kijker = !!kijkMatch && !extraTv;
+if (extraTv) {
+  try { localStorage.setItem('fransenBingo2Code', kijkMatch[1].toUpperCase()); localStorage.setItem('fransenBingo2Snd', '0'); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+}
 var lastSpel = 0, sid = BINGO.mid(), soundOn = !kijker && localStorage.getItem('fransenBingo2Snd') !== '0';
 var kijkOn = localStorage.getItem('fransenBingo2Kijk') !== '0';
 var st = BINGO.load(), cfg = BINGO.DEF, geluid = false, shownBn = st.bn, lastCur = null;
@@ -149,7 +156,7 @@ BINGO.on(function (m) {
 });
 
 // laat de spel-app weten dat dit scherm open is en of het geluid mag maken
-function hartslag() { BINGO.send({t: 'scherm', sid: sid, geluid: geluid && soundOn, zichtbaar: document.visibilityState, tijd: Date.now()}); }
+function hartslag() { BINGO.send({t: 'scherm', sid: sid, kijker: kijker, code: typeof code !== 'undefined' && !kijker ? code : null, geluid: geluid && soundOn, zichtbaar: document.visibilityState, tijd: Date.now()}); }
 setInterval(hartslag, 1000); hartslag();
 document.addEventListener('visibilitychange', function () {
   hartslag();
