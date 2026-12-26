@@ -167,7 +167,8 @@ function renderStatus() {
   s.className = ok ? 'ok' : '';
   if (!ok) s.textContent = '📺 Tv-scherm niet gevonden – open de scherm-app' + (set.sound === 'scherm' ? ' (geluid komt nu uit dit apparaat)' : '');
   else {
-    var wie = l.length === 1 ? '📺 Tv-scherm verbonden ✅' + (l[0].via === 'net' ? ' via internet' : '') : '📺 ' + l.length + ' schermen verbonden ✅';
+    var mg = l.filter(function (x) { return x.geluid; }).length;
+    var wie = l.length === 1 ? '📺 Tv-scherm verbonden ✅' + (l[0].via === 'net' ? ' via internet' : '') : '📺 ' + l.length + ' schermen verbonden ✅ (' + mg + ' met geluid)';
     var klank = geluidOpScherm() ? 'tv' : 'dit apparaat';
     if (set.sound === 'scherm' && !l.some(function (x) { return x.geluid; })) klank += ' (tik op het tv-scherm met "Geluid op dit scherm: aan")';
     s.textContent = wie + ' · geluid via ' + klank;
