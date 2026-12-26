@@ -132,7 +132,7 @@ label{font-weight:bold}
     <div class="row"><label><input type="checkbox" id="speak"> Voorlezen</label></div>
     <div class="row"><label>Stem:</label> <select id="voice"></select> <button id="test">🔊 Test</button></div>
     <div class="row"><label>📡 Tv-scherm op een ander toestel:</label> <input type="text" id="code" maxlength="4" placeholder="code" style="width:90px;padding:9px;font:inherit;font-weight:bold;text-transform:uppercase;border:2px solid #c9d6de;border-radius:10px;text-align:center"> <button class="alt" id="koppel">Koppelen</button> <button id="ontkoppel">Ontkoppelen</button> <span id="netst" style="font-weight:bold"></span></div>
-    <div class="row"><label>Geluid via:</label> <select id="sound"><option value="scherm">Tv-scherm (scherm-app)</option><option value="spel">Deze telefoon</option></select></div>
+    <div class="row"><label>Geluid via:</label> <select id="sound"><option value="scherm">Tv-scherm (scherm-app)</option><option value="spel">Dit apparaat</option></select></div>
     <div class="row"><label>Tot:</label> <select id="max"><option>75</option><option>90</option></select></div>
     <div class="row"><button class="alt" id="recopen">🎙 Eigen stem opnemen</button><button id="cfgopen">⚙ Beheer (titel, afbeeldingen)</button><button class="alt" id="open">🖥 Scherm openen (laptop)</button></div>
   </details>
@@ -165,10 +165,10 @@ function geluidOpScherm() { return set.sound === 'scherm' && live().some(geluidS
 function renderStatus() {
   var s = $('status'), l = live(), ok = l.length > 0;
   s.className = ok ? 'ok' : '';
-  if (!ok) s.textContent = '📺 Tv-scherm niet gevonden – open de scherm-app' + (set.sound === 'scherm' ? ' (geluid komt nu uit deze telefoon)' : '');
+  if (!ok) s.textContent = '📺 Tv-scherm niet gevonden – open de scherm-app' + (set.sound === 'scherm' ? ' (geluid komt nu uit dit apparaat)' : '');
   else {
     var wie = l.length === 1 ? '📺 Tv-scherm verbonden ✅' + (l[0].via === 'net' ? ' via internet' : '') : '📺 ' + l.length + ' schermen verbonden ✅';
-    var klank = geluidOpScherm() ? 'tv' : 'deze telefoon';
+    var klank = geluidOpScherm() ? 'tv' : 'dit apparaat';
     if (set.sound === 'scherm' && !l.some(function (x) { return x.geluid; })) klank += ' (tik op het tv-scherm met "Geluid op dit scherm: aan")';
     s.textContent = wie + ' · geluid via ' + klank;
   }
