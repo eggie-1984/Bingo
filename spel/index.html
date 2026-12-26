@@ -107,6 +107,9 @@ label{font-weight:bold}
 </div></div>
 <div class="modal" id="cfgp"><div class="box">
   <h2 style="text-align:center">⚙ Beheer</h2>
+  <div class="row"><label>Editie</label><br>
+    <select id="cedit" style="width:100%;margin-top:4px;background:#fff;color:var(--navy);border:2px solid #c9d6de"><option value="fransen">Familie Fransen (strand met tekst)</option><option value="zomer">☀️ Dennenappeltjes zomer</option><option value="herfst">🍂 Dennenappeltjes herfst</option><option value="winter">❄️ Dennenappeltjes winter</option><option value="eigen">🖼 Eigen afbeeldingen</option></select>
+    <small>Een editie zet in één keer de achtergrond, de openingsafbeelding, de titel en de kleur van de bal. Daarna kun je de titel nog aanpassen.</small></div>
   <div class="row"><label>Titel</label><input type="text" id="ctitle"></div>
   <div class="row"><label>Ondertitel</label><input type="text" id="csub"></div>
   <div class="row"><label>Achtergrond tv-scherm</label><br>
@@ -338,6 +341,7 @@ $('open').onclick = function () {
 var draft = null;
 function applyHost() { $('htitle').textContent = cfg.title; $('hsub').textContent = cfg.sub; }
 function fillCfg() {
+  $('cedit').value = draft.editie || (draft.bg || draft.intro ? 'eigen' : 'fransen');
   $('ctitle').value = draft.title; $('csub').value = draft.sub;
   $('cbgp').src = draft.bg || '../assets/achtergrond.jpg';
   $('cinp').src = draft.intro || '../assets/opening.jpg';
@@ -361,10 +365,16 @@ function readImage(file, done) {
 }
 function pickImage(btn, inp, key, rst) {
   $(btn).onclick = function () { $(inp).click(); };
-  $(inp).onchange = function () { var f = this.files[0], el = this; if (!f) return; readImage(f, function (u) { draft = readForm(); draft[key] = u; fillCfg(); el.value = ''; }); };
+  $(inp).onchange = function () { var f = this.files[0], el = this; if (!f) return; readImage(f, function (u) { draft = readForm(); draft[key] = u; draft.editie = 'eigen'; fillCfg(); el.value = ''; }); };
   $(rst).onclick = function () { draft = readForm(); draft[key] = null; fillCfg(); };
 }
 pickImage('cbgb', 'cbgf', 'bg', 'cbgr');
+$('cedit').onchange = function () {
+  var e = BINGO.EDITIES[this.value];
+  draft = readForm();
+  if (e) Object.assign(draft, e); else draft.editie = 'eigen';
+  fillCfg();
+};
 pickImage('cinb', 'cinf', 'intro', 'cinr');
 $('cfgopen').onclick = function () { draft = JSON.parse(JSON.stringify(cfg)); fillCfg(); $('cfgp').classList.add('show'); };
 $('ccancel').onclick = function () { $('cfgp').classList.remove('show'); };
@@ -496,10 +506,12 @@ function fitImage(url) {
 }
 function sendCfgNet() {
   if (BINGO.netStatus() !== 'verbonden') return;
-  var c = Object.assign({}, cfg, {bg: cfg.bg ? 'volgt' : null, intro: cfg.intro ? 'volgt' : null});
+  // afbeeldingen uit de app zelf (edities) hoeven niet verstuurd te worden: het andere toestel heeft ze ook
+  function v(k) { return !cfg[k] ? null : BINGO.isAsset(cfg[k]) ? cfg[k] : 'volgt'; }
+  var c = Object.assign({}, cfg, {bg: v('bg'), intro: v('intro')});
   BINGO.send({t: 'cfgdata', cfg: c});
   ['bg', 'intro'].forEach(function (k) {
-    if (!cfg[k]) return;
+    if (!cfg[k] || BINGO.isAsset(cfg[k])) return;
     fitImage(cfg[k]).then(function (u) {
       if (u) BINGO.send({t: 'cfgimg', k: k, v: u});
       else toast('Een eigen afbeelding kon niet naar het tv-scherm worden gestuurd.');
