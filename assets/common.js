@@ -3,9 +3,17 @@
    (BroadcastChannel + localStorage). Er is geen server of internet nodig na de eerste keer laden. */
 var BINGO = (function () {
   var A = '../assets/';
-  var VERSIE = 'v15';   // ook aanpassen in spel/sw.js en scherm/sw.js
+  var VERSIE = 'v18';   // ook aanpassen in spel/sw.js en scherm/sw.js
   var KEY = 'fransenBingo2';
-  var DEF = {title: '🚐 FAMILIE FRANSEN BINGO 🌴', sub: 'Familie Weekend 2027 · 23 – 25 juli · Schaijk', bg: null, intro: null, introOn: true, ball: '#f27a0d'};
+  var DEF = {editie: 'fransen', title: '🚐 FAMILIE FRANSEN BINGO 🌴', sub: 'Familie Weekend 2027 · 23 – 25 juli · Schaijk', bg: null, intro: null, introOn: true, ball: '#f27a0d'};
+  // vaste edities: afbeeldingen zitten in de app zelf (assets/edities)
+  var EDITIES = {
+    fransen: {editie: 'fransen', title: DEF.title, sub: DEF.sub, bg: null, intro: null, ball: '#f27a0d'},
+    zomer: {editie: 'zomer', title: "D'N DENNENAPPELTJES BINGO", sub: '', bg: A + 'edities/zomer-achtergrond.jpg', intro: A + 'edities/zomer-opening.jpg', ball: '#f08a3c'},
+    herfst: {editie: 'herfst', title: "D'N DENNENAPPELTJES BINGO", sub: '', bg: A + 'edities/herfst-achtergrond.jpg', intro: A + 'edities/herfst-opening.jpg', ball: '#f08a3c'},
+    winter: {editie: 'winter', title: "D'N DENNENAPPELTJES BINGO", sub: '', bg: A + 'edities/winter-achtergrond.jpg', intro: A + 'edities/winter-opening.jpg', ball: '#f08a3c'}
+  };
+  function isAsset(u) { return typeof u === 'string' && u.indexOf(A) === 0; }
 
   /* ---------- berichten tussen de apps ----------
      1. op hetzelfde toestel: BroadcastChannel / localStorage (werkt zonder internet)
@@ -288,6 +296,6 @@ var BINGO = (function () {
 
   return {A: A, DEF: DEF, on: on, send: send, load: load, save: save, settings: settings, saveSettings: saveSettings,
     idbGet: idbGet, idbPut: idbPut, idbAll: idbAll, idbClear: idbClear, getCfg: getCfg, putCfg: putCfg,
-    say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp, updater: updater, VERSIE: VERSIE,
+    say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp, EDITIES: EDITIES, isAsset: isAsset, updater: updater, VERSIE: VERSIE,
     connect: connect, disconnect: disconnect, onNet: onNet, netStatus: netStatus, netCode: netCode, invite: invite, kijkModus: kijkModus, kijkCfg: function () { return memCfg; }, newCode: newCode, mid: mid};
 })();

@@ -14,6 +14,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"T
 .st{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh*var(--ar)));aspect-ratio:var(--ar);background:var(--img) center/100% 100%;container-type:inline-size}
 .ball{position:absolute;left:50%;top:52.6%;transform:translate(-50%,-50%);width:37%;aspect-ratio:1;border-radius:50%;background:var(--ball);border:1.2cqw solid #fff;display:flex;align-items:center;justify-content:center;font-family:Impact,"Arial Black",sans-serif;font-size:25cqw;line-height:1;color:#fff;-webkit-text-stroke:.6cqw rgba(12,42,77,.6);paint-order:stroke fill;text-shadow:0 0 1.6cqw rgba(12,42,77,.9),0 0 3cqw rgba(12,42,77,.55),0 .9cqw 1.8cqw rgba(0,0,0,.4)}
 .prev{position:absolute;left:90%;top:71.4%;transform:translate(-50%,-50%);width:15%;aspect-ratio:1;border-radius:50%;background:#fff;border:1cqw solid #f47f1f;display:flex;align-items:center;justify-content:center;font-family:Impact,"Arial Black",sans-serif;font-size:7.5cqw;line-height:1;color:#17406b}
+.st.lh .ttl,.st.lh .sbt{left:15%;right:15%}
+.tti,.tturl{position:absolute;left:50%;transform:translateX(-50%);z-index:2;display:none;pointer-events:none;filter:drop-shadow(0 .4cqw .6cqw rgba(0,0,0,.45))}
+.tti{top:1.6%;width:56%}
+.tturl{bottom:1.6%;width:30%}
+.st.lh .tturl{display:block}
+.st.lh.ti .tti{display:block}
+.st.lh.ti .ttl{display:none!important}
+@font-face{font-family:'DnLogo';src:url(../assets/fonts/luckiest-guy.woff2) format('woff2');font-display:swap}
+/* titel in de stijl van het Dennenappeltjes-logo: lichtblauw, paarse rand, witte buitenrand */
+.st.lh .ttl{font-family:'DnLogo',Impact,'Arial Black',sans-serif;letter-spacing:.02em;top:2.2%;padding:.6cqw 0;line-height:1.15;color:transparent;background:linear-gradient(#f4fbff 12%,#a9ecff 48%,#5ccdf4 92%);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:.3cqw #6f33bf;text-shadow:none;filter:drop-shadow(0 .45cqw 0 #8e4ee0) drop-shadow(.24cqw 0 0 #fff) drop-shadow(-.24cqw 0 0 #fff) drop-shadow(0 .24cqw 0 #fff) drop-shadow(0 -.24cqw 0 #fff) drop-shadow(0 .5cqw .7cqw rgba(0,0,0,.4))}
+.st.lh .sbt{font-family:'DnLogo',Impact,sans-serif;top:15.5%;letter-spacing:.06em}
 .st.c{background-size:cover}.st.c .ball{top:60%;width:34%}.st.c .prev{top:74%}
 .ttl,.sbt{position:absolute;left:0;right:0;text-align:center;color:#fff;display:none;z-index:2;white-space:nowrap}
 .ttl{top:3%;font-family:Impact,"Arial Black",sans-serif;font-size:6.5cqw;letter-spacing:.04em;line-height:1.1;text-shadow:.4cqw .4cqw 0 #d9381e,.9cqw .9cqw 0 rgba(0,0,0,.3)}
@@ -39,7 +50,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"T
 </head>
 <body>
 <div class="bk"></div>
-<div class="st" id="st"><div id="ttl" class="ttl"></div><div id="sbt" class="sbt"></div><div class="ball" id="big">?</div><div class="prev" id="prev">–</div></div>
+<div class="st" id="st"><div id="ttl" class="ttl"></div><img id="tti" class="tti" alt=""><img id="tturl" class="tturl" alt="www.dennenappeltjes.nl"><div id="sbt" class="sbt"></div><div class="ball" id="big">?</div><div class="prev" id="prev">–</div></div>
 <div id="intro"><div class="ib"></div><div class="im"></div></div>
 <div id="bw"><video id="sv" src="../assets/bingo.mp4" playsinline preload="auto"></video><div id="bl"></div></div>
 <div id="status">⏳ Verbinden…</div>
@@ -61,12 +72,25 @@ function applyCfg() {
   r.setProperty('--ball', cfg.ball || '#f27a0d');
   r.setProperty('--ar', custom ? '1.7778' : '1.5988');
   $('st').classList.toggle('c', custom);
+  // zomer/winter: logo linksboven in de afbeelding, dus titel smaller houden
+  var lh = ['zomer', 'herfst', 'winter'].indexOf(cfg.editie) > -1, br = lh ? 68 : 92;
+  $('st').classList.toggle('lh', lh);
+  // eigen titelafbeelding (gemaakt in de stijl van het logo) zolang de standaardtitel gebruikt wordt
+  var tnorm = String(cfg.title || '').toUpperCase().replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim();
+  $('st').classList.toggle('ti', lh && tnorm === "D'N DENNENAPPELTJES BINGO");
+  if (lh && !$('tti').src) { $('tti').src = '../assets/edities/dn-titel.webp'; $('tturl').src = '../assets/edities/dn-website.webp'; }
   var t = $('ttl'), s = $('sbt');
   t.textContent = cfg.title; s.textContent = cfg.sub;
-  t.style.fontSize = Math.min(6.5, 92 / (Math.max(cfg.title.length, 1) * 0.52)) + 'cqw';
-  s.style.fontSize = Math.min(2.6, 94 / (Math.max(cfg.sub.length, 1) * 0.6)) + 'cqw';
+  t.style.fontSize = Math.min(6.5, br / (Math.max(cfg.title.length, 1) * 0.52)) + 'cqw';
+  s.style.fontSize = Math.min(2.6, (br + 2) / (Math.max(cfg.sub.length, 1) * 0.6)) + 'cqw';
   t.style.display = custom && cfg.title ? 'block' : 'none';
   s.style.display = custom && cfg.sub ? 'block' : 'none';
+  // tekst die niet past kleiner maken (lettertype verschilt per toestel)
+  [t, s].forEach(function (el) {
+    if (el.style.display === 'none') return;
+    var fs = parseFloat(el.style.fontSize), n = 0;
+    while (el.scrollWidth > el.clientWidth + 1 && fs > 1 && n++ < 60) { fs -= 0.15; el.style.fontSize = fs + 'cqw'; }
+  });
   render();
 }
 
@@ -126,6 +150,7 @@ addEventListener('resize', tip);
 document.addEventListener('fullscreenchange', tip);
 tip();
 applyCfg(); status();
+if (document.fonts && document.fonts.load) document.fonts.load('40px DnLogo').then(function () { applyCfg(); }).catch(function () {});
 if (code) BINGO.connect(code);
 </script>
 </body>
