@@ -300,7 +300,9 @@ function test() {
 }
 $('test').onclick = test;
 $('open').onclick = function () {
-  var w = window.open('../scherm/', 'fransenScherm', 'width=1280,height=720');
+  // In de geïnstalleerde spel-app openen we het scherm als gewoon tabblad/app,
+  // anders hoort het venster bij de spel-app en opent Chrome het later weer als "Bingo spel".
+  var w = BINGO.isApp() ? window.open('../scherm/', '_blank') : window.open('../scherm/', 'fransenScherm', 'width=1280,height=720');
   if (!w) toast('Pop-up geblokkeerd. Sta pop-ups toe en probeer opnieuw.');
 };
 
