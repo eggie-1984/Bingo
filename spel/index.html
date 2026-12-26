@@ -329,12 +329,13 @@ var kNaam = ['', '1 rij', '2 rijen', 'volle kaart'], kGoed = false;
 function rondes() { var r = (set.rondes || [1, 2, 3]).filter(function (x) { return x >= 1 && x <= 3; }); return r.length ? r : [1]; }
 function kSet(v) {
   set.kspel = v; BINGO.saveSettings(set);
+  if (st.ronde !== v) { st.ronde = v; BINGO.save(st); }
   [].forEach.call($('kseg').children, function (b) { b.classList.toggle('on', +b.dataset.v === v); });
   var r = rondes();
   $('kspel').innerHTML = r.map(function (x) { return '<option value="' + x + '">' + kNaam[x] + '</option>'; }).join('') + (r.indexOf(v) < 0 ? '<option value="' + v + '">' + kNaam[v] + '</option>' : '');
   $('kspel').value = String(v);
   [].forEach.call(document.querySelectorAll('.kron'), function (c) { c.checked = r.indexOf(+c.value) >= 0; });
-  var i = r.indexOf(v), na = i >= 0 && i < r.length - 1 ? ' · daarna ' + kNaam[r[i + 1]] : (r.length > 1 && i === r.length - 1 ? ' · laatste ronde' : '');
+  var i = r.indexOf(v), na = i >= 0 && i < r.length - 1 ? ' · daarna ' + kNaam[r[i + 1]] : (i === r.length - 1 ? ' · daarna nieuw spel' : '');
   $('kspeelt').textContent = '🎯 Nu: ' + kNaam[v] + na;
 }
 $('kspel').onchange = function () { kSet(+this.value); };
@@ -347,7 +348,10 @@ $('kspel').onchange = function () { kSet(+this.value); };
 });
 function volgendeRonde() {
   var r = rondes(), i = r.indexOf(set.kspel);
-  if (i >= 0 && i < r.length - 1) { kSet(r[i + 1]); toast('🎯 Volgende ronde: ' + kNaam[r[i + 1]]); }
+  if (i >= 0 && i < r.length - 1) { kSet(r[i + 1]); toast('🎯 Volgende ronde: ' + kNaam[r[i + 1]]); return; }
+  // laatste ronde gevallen: volgend spel begint weer bij de eerste ronde
+  kSet(r[0]);
+  setTimeout(function () { ask('🎉 ' + kNaam[r[r.length - 1]].charAt(0).toUpperCase() + kNaam[r[r.length - 1]].slice(1) + ' is gevallen! Nieuw spel starten? (begint weer met ' + kNaam[r[0]] + ')', newGame); }, 300);
 }
 kSet(set.kspel || 1);
 [].forEach.call($('kseg').children, function (b) { b.onclick = function () { kSet(+b.dataset.v); if ($('knr').value) controleer(); }; });
