@@ -3,99 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#27b4d6">
+<meta name="theme-color" content="#1fa9cf">
 <title>Meekijken – Familie Fransen Bingo</title>
 <link rel="icon" href="icon.png">
 <style>
-:root{--or:#f28c1b;--red:#d9381e;--navy:#17406b;--sand:#f6e3b4}
+:root{--img:url(../assets/achtergrond.jpg);--intro:url(../assets/opening.jpg);--ball:#f27a0d;--ar:1.5988}
 *{box-sizing:border-box}
-html,body{margin:0}
-body{font-family:"Trebuchet MS",Verdana,sans-serif;color:var(--navy);background:linear-gradient(#27b4d6 0%,#8fdcec 260px,var(--sand) 261px,#ecd49a 100%);min-height:100vh}
-.wrap{max-width:900px;margin:0 auto;padding:12px 12px 24px;display:flex;flex-direction:column;gap:12px}
-h1{margin:0;text-align:center;font-family:Impact,"Arial Black",sans-serif;letter-spacing:.04em;color:#fff;text-shadow:2px 2px 0 var(--red),4px 4px 0 rgba(0,0,0,.25);font-size:clamp(20px,6vw,40px)}
-#status{text-align:center;font-weight:bold;font-size:13px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.85);color:#a02a14}
-#status.ok{color:#1e7a45}
-.main{display:flex;gap:16px;align-items:center;justify-content:center}
-.ball{width:clamp(150px,48vw,260px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd9a0,var(--or) 45%,var(--red));border:7px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-family:Impact,"Arial Black",sans-serif;font-size:clamp(80px,26vw,150px);color:#fff;text-shadow:3px 3px 0 rgba(0,0,0,.3)}
-.pop{animation:pop .5s ease}
-@keyframes pop{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
-.info{text-align:center}
-.count{font-weight:bold;font-size:15px}
-.lbl{font-size:13px;margin-top:10px}
-.last{display:flex;gap:6px;justify-content:center;margin-top:4px;flex-wrap:wrap;max-width:200px}
-.last span{width:40px;height:40px;border-radius:50%;background:#fff;border:3px solid var(--or);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px}
-.grid{display:grid;gap:4px;background:rgba(255,255,255,.7);padding:6px;border-radius:12px;grid-template-columns:repeat(10,1fr)}
-@media(min-width:700px){.grid{grid-template-columns:repeat(15,1fr)}}
-.grid div{display:flex;align-items:center;justify-content:center;border-radius:6px;background:#fff;color:#b8c4cc;font-weight:bold;font-size:15px;aspect-ratio:1.2}
-.grid div.on{background:linear-gradient(var(--or),var(--red));color:#fff}
-.grid div.now{outline:3px solid var(--navy)}
-.tip{text-align:center;font-size:12px}
-#bingo{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(12,42,77,.75)}
-#bingo.show{display:flex}
-#bingo div{font-family:Impact,"Arial Black",sans-serif;font-size:clamp(60px,22vw,160px);color:#ffd000;text-shadow:4px 4px 0 var(--red),8px 8px 0 rgba(0,0,0,.3);animation:bounce 1s ease infinite;text-align:center}
-#bingo small{display:block;font:bold 18px "Trebuchet MS",Verdana,sans-serif;color:#fff;text-shadow:none;margin-top:10px}
-@keyframes bounce{50%{transform:scale(1.08) rotate(-3deg)}}
+html,body{margin:0;height:100%;overflow:hidden;background:#1fa9cf;font-family:"Trebuchet MS",Verdana,sans-serif}
+.bk{position:fixed;inset:-5%;background:var(--img) center/cover;filter:blur(25px)}
+.st{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh*var(--ar)));aspect-ratio:var(--ar);background:var(--img) center/100% 100%;container-type:inline-size}
+.ball{position:absolute;left:50%;top:52.6%;transform:translate(-50%,-50%);width:37%;aspect-ratio:1;border-radius:50%;background:var(--ball);border:1.2cqw solid #fff;display:flex;align-items:center;justify-content:center;font-family:Impact,"Arial Black",sans-serif;font-size:25cqw;line-height:1;color:#fff;-webkit-text-stroke:.6cqw rgba(12,42,77,.6);paint-order:stroke fill;text-shadow:0 0 1.6cqw rgba(12,42,77,.9),0 0 3cqw rgba(12,42,77,.55),0 .9cqw 1.8cqw rgba(0,0,0,.4)}
+.prev{position:absolute;left:90%;top:71.4%;transform:translate(-50%,-50%);width:15%;aspect-ratio:1;border-radius:50%;background:#fff;border:1cqw solid #f47f1f;display:flex;align-items:center;justify-content:center;font-family:Impact,"Arial Black",sans-serif;font-size:7.5cqw;line-height:1;color:#17406b}
+.st.c{background-size:cover}.st.c .ball{top:60%;width:34%}.st.c .prev{top:74%}
+.ttl,.sbt{position:absolute;left:0;right:0;text-align:center;color:#fff;display:none;z-index:2;white-space:nowrap}
+.ttl{top:3%;font-family:Impact,"Arial Black",sans-serif;font-size:6.5cqw;letter-spacing:.04em;line-height:1.1;text-shadow:.4cqw .4cqw 0 #d9381e,.9cqw .9cqw 0 rgba(0,0,0,.3)}
+.sbt{top:17%;font-size:2.6cqw;font-weight:bold;letter-spacing:.12em;text-shadow:0 .2cqw .8cqw rgba(0,0,0,.6)}
+#intro{position:fixed;inset:0;z-index:10;overflow:hidden;background:#1fa9cf;transition:opacity .9s ease;opacity:0;pointer-events:none}
+#intro.show{opacity:1}
+.ib{position:absolute;inset:-5%;background:var(--intro) center/cover;filter:blur(25px)}
+.im{position:absolute;inset:0;background:var(--intro) center/contain no-repeat}
+#bw{position:fixed;inset:0;z-index:20;background:#1fa9cf;display:none}
+#bw.show{display:block}
+#bw video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:filter .8s}
+#bw.done video{filter:brightness(.55)}
+#bl{position:absolute;left:2%;right:2%;bottom:2%;display:flex;flex-wrap:wrap;gap:.6vw;justify-content:center;opacity:0;transition:opacity .8s}
+#bw.done #bl{opacity:1}
+#bl span{min-width:4.6vw;padding:.4vw .6vw;border-radius:.8vw;background:#fff;color:#17406b;font:bold 2.6vw "Arial Black",Impact,sans-serif;text-align:center;border:.3vw solid #f47f1f}
+.pop{animation:pop .6s ease}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.2) rotate(-40deg)}70%{transform:translate(-50%,-50%) scale(1.12)}100%{transform:translate(-50%,-50%) scale(1)}}
+#status{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:40;background:rgba(23,64,107,.85);color:#fff;font:bold 14px "Trebuchet MS",Verdana,sans-serif;padding:7px 14px;border-radius:12px;white-space:nowrap;transition:opacity .6s}
+#status.weg{opacity:0;pointer-events:none}
+#draai{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:40;background:rgba(255,255,255,.9);color:#17406b;font:bold 13px "Trebuchet MS",Verdana,sans-serif;padding:6px 12px;border-radius:12px;white-space:nowrap;display:none}
+@media (orientation:portrait){#draai{display:block}}
 </style>
 </head>
 <body>
-<div id="bingo"><div>🎉 BINGO! 🎉<small>Even geduld, de kaart wordt gecontroleerd…</small></div></div>
-<div class="wrap">
-  <h1 id="ttl">FAMILIE FRANSEN BINGO</h1>
-  <div id="status">⏳ Verbinden…</div>
-  <div class="main">
-    <div class="ball" id="big">?</div>
-    <div class="info"><div class="count" id="count"></div><div class="lbl" id="vlbl">Vorige nummers</div><div class="last" id="last"></div></div>
-  </div>
-  <div class="grid" id="grid"></div>
-  <div class="tip">Je kijkt mee met het spel. Het scherm blijft aan zolang deze pagina open staat.</div>
-</div>
+<div class="bk"></div>
+<div class="st" id="st"><div id="ttl" class="ttl"></div><div id="sbt" class="sbt"></div><div class="ball" id="big">?</div><div class="prev" id="prev">–</div></div>
+<div id="intro"><div class="ib"></div><div class="im"></div></div>
+<div id="bw"><video id="sv" src="../assets/bingo.mp4" playsinline preload="auto"></video><div id="bl"></div></div>
+<div id="status">⏳ Verbinden…</div>
+<div id="draai">📱 Draai je telefoon voor een groter beeld</div>
 <script src="../assets/supabase.js"></script>
 <script src="../assets/common.js"></script>
 <script>
+/* Meekijken: hetzelfde beeld als het tv-scherm, maar zonder knoppen, codes of geluid. */
 var $ = function (id) { return document.getElementById(id); };
-var m = /[?&]code=([A-Za-z0-9]{4})/.exec(location.search), code = m ? m[1].toUpperCase() : null;
-var sid = BINGO.mid(), lastSpel = 0, last = null;
+var mm = /[?&]code=([A-Za-z0-9]{4})/.exec(location.search), code = mm ? mm[1].toUpperCase() : null;
+var sid = BINGO.mid(), lastSpel = 0, lastCur = null, shownBn = null;
 BINGO.kijkModus();
+var st = BINGO.load(), cfg = BINGO.DEF;
+
+function applyCfg() {
+  var r = document.documentElement.style, custom = !!cfg.bg;
+  r.setProperty('--img', 'url(' + (cfg.bg || '../assets/achtergrond.jpg') + ')');
+  r.setProperty('--intro', 'url(' + (cfg.intro || '../assets/opening.jpg') + ')');
+  r.setProperty('--ball', cfg.ball || '#f27a0d');
+  r.setProperty('--ar', custom ? '1.7778' : '1.5988');
+  $('st').classList.toggle('c', custom);
+  var t = $('ttl'), s = $('sbt');
+  t.textContent = cfg.title; s.textContent = cfg.sub;
+  t.style.fontSize = Math.min(6.5, 92 / (Math.max(cfg.title.length, 1) * 0.52)) + 'cqw';
+  s.style.fontSize = Math.min(2.6, 94 / (Math.max(cfg.sub.length, 1) * 0.6)) + 'cqw';
+  t.style.display = custom && cfg.title ? 'block' : 'none';
+  s.style.display = custom && cfg.sub ? 'block' : 'none';
+  render();
+}
 
 function render() {
-  var st = BINGO.load(), d = st.drawn, cur = d.length ? d[d.length - 1] : '?';
-  var big = $('big');
-  if (big.textContent !== String(cur)) {
-    big.textContent = cur; big.classList.remove('pop'); void big.offsetWidth; big.classList.add('pop');
-    if (last !== null && cur !== '?' && navigator.vibrate) { try { navigator.vibrate(80); } catch (e) {} }
+  var d = st.drawn, cur = d.length ? d[d.length - 1] : '?';
+  var b = $('big');
+  if (lastCur !== cur) {
+    if (lastCur !== null && cur !== '?' && navigator.vibrate) { try { navigator.vibrate(80); } catch (e) {} }
+    lastCur = cur; b.textContent = cur; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   }
-  last = cur;
-  $('count').textContent = d.length + ' van ' + st.max + ' getrokken';
-  var prev = d.slice(-6, -1).reverse();
-  $('vlbl').style.display = prev.length ? '' : 'none';
-  $('last').innerHTML = prev.map(function (n) { return '<span>' + n + '</span>'; }).join('');
-  var h = '';
-  for (var i = 1; i <= st.max; i++) h += '<div class="' + (d.indexOf(i) > -1 ? 'on' : '') + (i === cur ? ' now' : '') + '">' + i + '</div>';
-  $('grid').innerHTML = h;
-  $('bingo').classList.toggle('show', !!st.bingo);
+  $('prev').textContent = d.length > 1 ? d[d.length - 2] : '–';
+  $('intro').classList.toggle('show', !d.length && !!cfg.introOn);
+  var bw = $('bw'), sv = $('sv');
+  bw.classList.toggle('show', !!st.bingo);
+  if (st.bingo) {
+    $('bl').innerHTML = BINGO.sorted(d).map(function (n) { return '<span>' + n + '</span>'; }).join('');
+    if (shownBn !== st.bn) { shownBn = st.bn; bw.classList.remove('done'); sv.muted = true; sv.currentTime = 0; sv.play().catch(function () {}); }
+  } else { sv.pause(); shownBn = st.bn; }
 }
+$('sv').addEventListener('ended', function () { $('bw').classList.add('done'); });
+
 function status() {
   var s = $('status'), net = BINGO.netStatus(), ok = Date.now() - lastSpel < 6000;
-  s.className = ok ? 'ok' : '';
-  s.textContent = !code ? '⚠ Geen spelcode. Scan de QR-code op het tv-scherm opnieuw.'
-    : ok ? '📡 Je kijkt mee ✅'
+  s.classList.toggle('weg', ok);
+  s.textContent = !code ? '⚠ Geen spelcode – scan de QR-code op het tv-scherm opnieuw'
     : net === 'verbonden' ? '⏳ Wachten op het spel…'
     : net === 'verbinden' ? '⏳ Verbinden…' : '⚠ Geen internet – meekijken lukt nu niet';
 }
-BINGO.on(function (msg) {
-  if (msg.t === 'state') render();
-  else if (msg.t === 'spel') { lastSpel = Date.now(); status(); }
-  else if (msg.t === 'cfg') { var c = BINGO.kijkCfg(); if (c && c.title) $('ttl').textContent = c.title; }
+BINGO.on(function (m) {
+  if (m.t === 'state') { st = BINGO.load(); render(); }
+  else if (m.t === 'spel') { lastSpel = Date.now(); status(); }
+  else if (m.t === 'cfg') { cfg = Object.assign(JSON.parse(JSON.stringify(BINGO.DEF)), BINGO.kijkCfg()); applyCfg(); }
 });
 BINGO.onNet(status);
-// laat de spel-app weten dat hier iemand meekijkt (telt mee in het overzicht, zonder geluid)
+// laat de spel-app weten dat hier iemand meekijkt (zonder geluid)
 setInterval(function () { if (code) BINGO.send({t: 'scherm', sid: sid, kijker: true, geluid: false, zichtbaar: document.visibilityState, tijd: Date.now()}); }, 1000);
 setInterval(status, 1000);
-// scherm aan houden (mag pas na een tik)
+// scherm aan houden (mag pas na een tik); dubbeltik = volledig scherm
 function wake() { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {}); }
 document.addEventListener('click', wake);
 document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') wake(); });
-render(); status();
+document.addEventListener('dblclick', function () {
+  if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+});
+applyCfg(); status();
 if (code) BINGO.connect(code);
 </script>
 </body>

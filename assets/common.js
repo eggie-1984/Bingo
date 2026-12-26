@@ -3,7 +3,7 @@
    (BroadcastChannel + localStorage). Er is geen server of internet nodig na de eerste keer laden. */
 var BINGO = (function () {
   var A = '../assets/';
-  var VERSIE = 'v13';   // ook aanpassen in spel/sw.js en scherm/sw.js
+  var VERSIE = 'v14';   // ook aanpassen in spel/sw.js en scherm/sw.js
   var KEY = 'fransenBingo2';
   var DEF = {title: '🚐 FAMILIE FRANSEN BINGO 🌴', sub: 'Familie Weekend 2027 · 23 – 25 juli · Schaijk', bg: null, intro: null, introOn: true, ball: '#f27a0d'};
 
@@ -52,8 +52,12 @@ var BINGO = (function () {
     if (!m || typeof m !== 'object') return;
     if (alleenKijken) {
       if (m.t === 'state' && m.st) { memState = m.st; delete m.st; }
-      else if (m.t === 'cfgdata' && m.cfg) { memCfg = m.cfg; m = {_id: m._id, t: 'cfg'}; }
-      else if (m.t === 'cfgimg') return;
+      else if (m.t === 'cfgdata' && m.cfg) {
+        var oud = memCfg; memCfg = Object.assign({}, m.cfg);
+        ['bg', 'intro'].forEach(function (k) { if (memCfg[k] === 'volgt') memCfg[k] = oud[k] || null; });
+        m = {_id: m._id, t: 'cfg'};
+      }
+      else if (m.t === 'cfgimg') { if (m.k === 'bg' || m.k === 'intro') memCfg[m.k] = m.v || null; m = {_id: m._id, t: 'cfg'}; }
       deliver(m, 'net'); return;
     }
     if (m.t === 'state' && m.st) {
