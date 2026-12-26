@@ -3,6 +3,7 @@
    (BroadcastChannel + localStorage). Er is geen server of internet nodig na de eerste keer laden. */
 var BINGO = (function () {
   var A = '../assets/';
+  var VERSIE = 'v6';   // ook aanpassen in spel/sw.js en scherm/sw.js
   var KEY = 'fransenBingo2';
   var DEF = {title: '🚐 FAMILIE FRANSEN BINGO 🌴', sub: 'Familie Weekend 2027 · 23 – 25 juli · Schaijk', bg: null, intro: null, introOn: true, ball: '#f27a0d'};
 
@@ -202,6 +203,35 @@ var BINGO = (function () {
 
   function sorted(a) { return a.slice().sort(function (x, y) { return x - y; }); }
 
+  /* ---------- melding "nieuwe versie" ----------
+     De service worker wacht met een nieuwe versie tot je op "Bijwerken" tikt. */
+  function updater() {
+    if (!('serviceWorker' in navigator)) return;
+    var hadCtrl = !!navigator.serviceWorker.controller, reloading = false;
+    var bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;display:none;align-items:center;gap:10px;background:#17406b;color:#fff;font:bold 15px "Trebuchet MS",Verdana,sans-serif;padding:8px 10px 8px 16px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+    bar.innerHTML = '🔄 Nieuwe versie beschikbaar <button style="font:inherit;border:0;border-radius:10px;padding:7px 12px;background:#f27a0d;color:#fff;cursor:pointer">Bijwerken</button>';
+    bar.addEventListener('click', function (e) { e.stopPropagation(); });
+    document.body.appendChild(bar);
+    function waiting(w) {
+      bar.style.display = 'flex';
+      bar.querySelector('button').onclick = function () { bar.textContent = 'Bijwerken…'; w.postMessage('skip'); };
+    }
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      if (reg.waiting && hadCtrl) waiting(reg.waiting);
+      reg.addEventListener('updatefound', function () {
+        var nw = reg.installing; if (!nw) return;
+        nw.addEventListener('statechange', function () { if (nw.state === 'installed' && navigator.serviceWorker.controller) waiting(nw); });
+      });
+      setInterval(function () { reg.update().catch(function () {}); }, 30 * 60 * 1000);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') reg.update().catch(function () {}); });
+    }).catch(function () {});
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadCtrl || reloading) return;
+      reloading = true; location.reload();
+    });
+  }
+
   /* ---------- knop "app installeren" ---------- */
   var promptEvt = null;
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); promptEvt = e; });
@@ -227,6 +257,6 @@ var BINGO = (function () {
 
   return {A: A, DEF: DEF, on: on, send: send, load: load, save: save, settings: settings, saveSettings: saveSettings,
     idbGet: idbGet, idbPut: idbPut, idbAll: idbAll, idbClear: idbClear, getCfg: getCfg, putCfg: putCfg,
-    say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp,
+    say: say, tts: tts, stop: stop, nlVoices: nlVoices, playApplaus: playApplaus, stopApplaus: stopApplaus, sorted: sorted, installButton: installButton, isApp: isApp, updater: updater, VERSIE: VERSIE,
     connect: connect, disconnect: disconnect, onNet: onNet, netStatus: netStatus, newCode: newCode, mid: mid};
 })();
