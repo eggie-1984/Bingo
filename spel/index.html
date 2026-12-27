@@ -100,6 +100,7 @@ label{font-weight:bold}
 .kv i.d{background:#f08a3c;color:#fff}
 .kv i.l{background:#1e9a55;color:#fff;box-shadow:0 0 0 2px #0d5c32}
 .kv i.vol{outline:2px solid #1e9a55}
+.kvw{width:100%;max-width:460px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .kvl{font-size:12px;color:#567;margin:2px 0 -4px;align-self:flex-start;width:100%;max-width:460px;text-align:left}
 /* compacter: bal en knop schalen ook mee met de schermhoogte */
 .ball{width:min(clamp(120px,32vw,230px),27vh);font-size:min(clamp(60px,17vw,140px),16.5vh)}
@@ -118,6 +119,25 @@ label{font-weight:bold}
   .foot{grid-column:1;grid-row:10}
   .grid{grid-column:2;grid-row:5/span 6;grid-template-columns:repeat(10,1fr);gap:5px}
   .grid div{font-size:clamp(14px,1.35vw,24px);aspect-ratio:auto;height:min(7.6vh,64px)}
+}
+/* BINGO-venster op breed scherm: links filmpje + nummers + knoppen, rechts de kaartcontrole */
+@media (min-width:1000px) and (min-aspect-ratio:5/4){
+  #bng .box{width:min(97vw,1600px);max-height:96vh;display:grid;grid-template-columns:minmax(380px,4fr) 6fr;column-gap:18px;align-items:start;text-align:center}
+  #bng .box>*{grid-column:1}
+  #bng video{max-height:38vh;object-fit:cover}
+  #bng h2{margin-top:6px!important;font-size:20px}
+  #bng p{margin:4px 0}
+  #bnums{gap:4px;margin:4px 0;max-height:24vh;overflow:auto}
+  #bnums span{min-width:34px;padding:3px 5px;font-size:15px}
+  #bng .ctl{margin-top:6px}
+  #bng #kchk{grid-column:2;grid-row:1/span 6;margin:0;max-height:calc(96vh - 32px);overflow:auto}
+  #kchk .krow{justify-content:flex-start}
+  #kres{font-size:17px;padding:6px}
+  #kvak{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:start}
+  #kvak .kvw{max-width:none}
+  #kvak .kvl{max-width:none;margin:2px 0 -2px}
+  #kvak .kv{max-width:none}
+  .kv i{font-size:14px;aspect-ratio:auto;height:min(4.2vh,32px)}
 }
 </style>
 </head>
@@ -395,7 +415,7 @@ function controleer() {
       r.forEach(function (n) { rij[Math.min(8, Math.floor(n / 10))] = n; });
       rij.forEach(function (n) { cel.push(n ? '<i class="n' + (nu[n] ? ' d' : '') + (n === laatste ? ' l' : '') + (vol && win.indexOf(vi) >= 0 ? ' vol' : '') + '">' + n + '</i>' : '<i></i>'); });
     });
-    return '<div class="kvl">Vak ' + (vi + 1) + '</div><div class="kv' + (win.indexOf(vi) >= 0 ? ' win' : (!win.length && vi === best.vak ? ' best' : '')) + '">' + cel.join('') + '</div>';
+    return '<div class="kvw"><div class="kvl">Vak ' + (vi + 1) + '</div><div class="kv' + (win.indexOf(vi) >= 0 ? ' win' : (!win.length && vi === best.vak ? ' best' : '')) + '">' + cel.join('') + '</div></div>';
   }).join('');
   var w = $('kvak').querySelector('.win,.best');
   if (w) setTimeout(function () { w.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50);
